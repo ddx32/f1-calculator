@@ -2,6 +2,9 @@ import { defineConfig } from "@pandacss/dev";
 
 export default defineConfig({
   preflight: true,
+  // Panda 2 no longer adds these implicitly; without them utilities lose
+  // shorthands and token resolution (e.g. darkGray becomes the CSS named color).
+  presets: ["@pandacss/preset-base", "@pandacss/preset-panda"],
   include: ["./src/**/*.{js,jsx,ts,tsx}"],
   exclude: [],
   outdir: "styled-system",
