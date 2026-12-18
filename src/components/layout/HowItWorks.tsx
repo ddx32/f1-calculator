@@ -56,20 +56,25 @@ export function HowItWorks() {
           position: "relative",
           padding: { base: "13.5rem 1rem 1.25rem", md: "2rem 1.5rem" },
           backgroundColor: "darkGray",
-          backgroundImage: {
-            base: "linear-gradient(180deg, rgba(41,41,41,0) 10rem, #292929 13.5rem), url(/race.jpg)",
-            md: "linear-gradient(90deg, #292929 36%, rgba(41,41,41,0.6) 46%, rgba(41,41,41,0) 58%), url(/race.jpg)",
+          overflow: "hidden",
+          // The photo gets its own box (above on mobile, the right side on
+          // desktop) and covers it at any size; the copy sits above it.
+          _before: {
+            content: '""',
+            position: "absolute",
+            inset: { base: "0 0 auto 0", md: "0 0 0 auto" },
+            width: { base: "100%", md: "65%" },
+            height: { base: "15rem", md: "auto" },
+            backgroundImage: {
+              base: "linear-gradient(180deg, rgba(41,41,41,0) 60%, #292929), url(/race.jpg)",
+              md: "linear-gradient(90deg, #292929, rgba(41,41,41,0.6) 15%, rgba(41,41,41,0) 35%), url(/race.jpg)",
+            },
+            backgroundRepeat: "no-repeat",
+            backgroundSize: "100% 100%, cover",
+            // The cars sit at 30–73% across and 47–85% down the photo.
+            backgroundPosition: "0 0, 52% 72%",
           },
-          backgroundRepeat: "no-repeat",
-          // The cars sit at 30–73% across and 47–85% down the photo.
-          backgroundPosition: {
-            base: "0 0, 55% -1.5rem",
-            md: "0 0, 100% 100%",
-          },
-          backgroundSize: {
-            base: "100% 100%, 140% auto",
-            md: "100% 100%, 65% auto",
-          },
+          "& > *": { position: "relative" },
         })}
       >
         <h2
