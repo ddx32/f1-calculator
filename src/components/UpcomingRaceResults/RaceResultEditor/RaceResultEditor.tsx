@@ -17,9 +17,10 @@ import {
 import { useState } from "react";
 
 import { css } from "../../../../styled-system/css";
-import { getPointsPerRace } from "../../../services/pointsCalculations";
 import { UpcomingRaceResult } from "../../../types/entities";
 import { ResultRow } from "./ResultRow";
+
+const COLLAPSED_ROWS = 10;
 
 export function RaceResultEditor({
   raceResult,
@@ -63,14 +64,10 @@ export function RaceResultEditor({
 
   const [showAll, setShowAll] = useState(false);
   const raceType = raceResult.RaceEvent.eventType;
-  const scoring = raceResult.results.findIndex(
-    (_, index) => getPointsPerRace(index, raceType) === 0,
-  );
-  const canCollapse = scoring !== -1;
-  const visible =
-    canCollapse && !showAll
-      ? raceResult.results.slice(0, scoring)
-      : raceResult.results;
+  const canCollapse = raceResult.results.length > COLLAPSED_ROWS;
+  const visible = showAll
+    ? raceResult.results
+    : raceResult.results.slice(0, COLLAPSED_ROWS);
   const items = visible.map((result) => result.Driver.driverId);
 
   return (
@@ -116,7 +113,7 @@ export function RaceResultEditor({
               })}
             >
               {showAll
-                ? `Show the top ${scoring} only`
+                ? `Show the top ${COLLAPSED_ROWS} only`
                 : `Show all ${raceResult.results.length} drivers`}
             </button>
           )}

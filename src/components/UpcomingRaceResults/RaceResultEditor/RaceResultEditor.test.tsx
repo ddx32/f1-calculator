@@ -27,20 +27,25 @@ const rows = () =>
     .getAllByRole("button")
     .filter((el) => el.getAttribute("aria-roledescription") === "sortable");
 
-test.each([
-  [RaceType.GRAND_PRIX, 10],
-  [RaceType.SPRINT_RACE, 8],
-])("%s shows the %i points finishers, then everyone", async (type, scoring) => {
-  const user = userEvent.setup();
-  render(
-    <RaceResultEditor raceResult={raceResult(type)} setRaceResult={() => {}} />,
-  );
+test.each([RaceType.GRAND_PRIX, RaceType.SPRINT_RACE])(
+  "race type %s shows the top 10, then everyone",
+  async (type) => {
+    const user = userEvent.setup();
+    render(
+      <RaceResultEditor
+        raceResult={raceResult(type)}
+        setRaceResult={() => {}}
+      />,
+    );
 
-  expect(rows()).toHaveLength(scoring);
-  await user.click(screen.getByRole("button", { name: "Show all 12 drivers" }));
-  expect(rows()).toHaveLength(12);
-  await user.click(
-    screen.getByRole("button", { name: `Show the top ${scoring} only` }),
-  );
-  expect(rows()).toHaveLength(scoring);
-});
+    expect(rows()).toHaveLength(10);
+    await user.click(
+      screen.getByRole("button", { name: "Show all 12 drivers" }),
+    );
+    expect(rows()).toHaveLength(12);
+    await user.click(
+      screen.getByRole("button", { name: "Show the top 10 only" }),
+    );
+    expect(rows()).toHaveLength(10);
+  },
+);
