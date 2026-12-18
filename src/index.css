@@ -8,3 +8,12 @@
     opacity: 0.5;
   }
 }
+
+@keyframes flagWave {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}

@@ -29,3 +29,13 @@ export function getRemainingEventCount(
     ).length,
   };
 }
+
+export function isSeasonOver(
+  raceSchedule: RaceEvent[],
+  lastRound: RaceEvent | undefined,
+) {
+  return (
+    lastRound !== undefined &&
+    getRemainingEventList(raceSchedule, lastRound).length === 0
+  );
+}

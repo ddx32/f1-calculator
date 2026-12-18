@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <pattern id="chequer" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#fff"/>
+      <rect width="5" height="5" fill="#171717"/>
+      <rect x="5" y="5" width="5" height="5" fill="#171717"/>
+    </pattern>
+  </defs>
+  <rect x="8" y="6" width="4" height="54" rx="2" fill="#B4B4B4"/>
+  <path d="M12 9c10-5 18 5 28 0s14-3 18 0v26c-4-3-8-5-18 0s-18-5-28 0z" fill="url(#chequer)" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>
