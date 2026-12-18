@@ -1,10 +1,111 @@
-# F1 Championship position calculator
+# F1 Championship Calculator
 
-Formula One Championship can get pretty dramatic at times and it's fun to speculate about how the end-of-season
-standings might look like given specific results. This app will help you do just that - by designing your custom
-upcoming race results you can calculate title chances and create your own season scenarios. Useful for F1 enthusiasts,
-the media and sport statistics buffs.
+The Formula One championship can get pretty dramatic, and it's fun to speculate about how the end-of-season
+standings might look given specific results. This app lets you do just that: play out the remaining races of the
+season in your own finishing order and see who can still win the drivers' and constructors' titles. Useful for F1
+enthusiasts, the media and sport statistics buffs.
 
-The source data is sourced from the amazing [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) (Ergast-compatible).
+Live at <https://f1calculator.com/>. Data comes from the [Jolpica F1 API](https://github.com/jolpica/jolpica-f1)
+(Ergast-compatible).
 
-Deploys via Cloudflare Pages to <https://f1calculator.com/>.
+## Features
+
+- **Current standings** for drivers and constructors, shown as a broadcast-style timing tower with team colours,
+  the gap to the leader and each contender's title status.
+- **Race simulation.** Add the remaining Grands Prix and Sprints in calendar order and drag drivers into a finishing
+  order (mouse, touch or keyboard). Points follow the official scoring for each race type.
+- **Projected standings.** The standings update as you go, with animated position changes and arrows showing places
+  gained and lost against the real standings.
+- **Title chances.** An outlined trophy marks every driver and team that can still mathematically win; a gold one
+  marks a title that is already decided.
+- **Season progress** in the header: one segment per round, showing what has been raced and what you've simulated.
+- **End of season.** Once every race is run, the champions are shown alongside the final standings. Between New Year
+  and the first race of a new season, last season's final standings are shown instead.
+- **What's new.** The changelog (`public/changelog.md`) is available from the header.
+
+## Tech stack
+
+| Area            | Tools                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| UI              | [React 19](https://react.dev/), [dnd-kit](https://dndkit.com/) for drag and drop, `react-markdown`     |
+| Styling         | [Panda CSS 2](https://panda-css.com/) (build-time CSS-in-JS with design tokens)                        |
+| State           | [Zustand 5](https://zustand.docs.pmnd.rs/)                                                             |
+| Data validation | [Zod 4](https://zod.dev/) schemas for every API response                                               |
+| Build           | [Vite 8](https://vite.dev/) with the SWC React plugin, [TypeScript 7](https://www.typescriptlang.org/) |
+| Lint and format | [oxlint](https://oxc.rs/docs/guide/usage/linter) and [Prettier](https://prettier.io/)                  |
+| Tests           | [Vitest 5](https://vitest.dev/), [Testing Library](https://testing-library.com/), jsdom, V8 coverage   |
+| Hosting         | [Cloudflare Pages](https://pages.cloudflare.com/), with a Pages Function as a caching API proxy        |
+| CI              | GitHub Actions: lint, type check and tests on every pull request                                       |
+
+## Getting started
+
+Requirements: Node 24 (see `.nvmrc`) and pnpm 10.
+
+```sh
+pnpm install   # also runs Panda codegen into styled-system/
+pnpm start     # dev server at http://localhost:5173
+```
+
+In development, Vite proxies `/api` to the production site, so you get real data without running the Cloudflare
+function locally.
+
+### Scripts
+
+| Command         | What it does                                                              |
+| --------------- | ------------------------------------------------------------------------- |
+| `pnpm start`    | Start the Vite dev server                                                 |
+| `pnpm build`    | Type check and build to `build/`                                          |
+| `pnpm preview`  | Serve the production build locally                                        |
+| `pnpm test`     | Run Vitest in watch mode (`pnpm test --run` for a single run)             |
+| `pnpm coverage` | Run the tests with a coverage report                                      |
+| `pnpm lint`     | oxlint and a Prettier check (`pnpm lint:fix` to fix)                      |
+| `pnpm tsc`      | Generate Cloudflare Worker types, then type check the app and the tooling |
+
+## How it works
+
+### Data flow
+
+1. On load, the Zustand store (`src/store.ts`) fetches the current season's driver standings, constructor standings
+   and race calendar. If the season has no standings yet (the off-season), it falls back to the previous season.
+2. Each response is validated with Zod (`src/types/apiSchemas.ts`) and transformed into the app's types
+   (`src/api/transforms.ts`). A failed request or an invalid response shows an error with a retry button.
+3. The calendar is expanded into events, with Sprints as separate events before their Grand Prix.
+4. Simulated races are stored as finishing orders. `src/services/standings.ts` adds their points to the real
+   standings, and `src/services/getTitleChance.ts` works out who can still win given the points left to race for.
+
+### API proxy and caching
+
+The browser never calls Jolpica directly. `functions/api/[[path]].ts` is a Cloudflare Pages Function that forwards
+`/api/*` to the URL in `API_URL` (set in `wrangler.toml`). It caches responses at Cloudflare's edge for an hour and
+tells browsers to cache them for 25 minutes. This keeps traffic to the community-run API low.
+
+### Project structure
+
+```
+functions/api/        Cloudflare Pages Function: the API proxy
+fixtures/api/         Fake API responses for the tests (a 4-round 2030 season)
+public/               Static files: changelog, images
+src/
+  api/                API client and response transforms
+  common/             Date and calendar helpers
+  components/
+    layout/           Header, season strip, What's new dialog, how-it-works band
+    Standings/        Timing tower for drivers and constructors
+    UpcomingRaceResults/  Simulated races and the drag-and-drop result editor
+  constants/          Scoring tables, team colours and logos
+  services/           Points, standings and title chance calculations
+  store.ts            Zustand store: loaded data and simulated races
+  test/               Test setup and the renderApp helper
+```
+
+## Testing
+
+Unit tests sit next to the services they cover. Rendering tests in `src/App.test.tsx` render the whole app over
+fixture data in `fixtures/api/season2030.ts`. The fixture has scenarios for each stage of a season: before the first
+race, after round 1, between a Sprint and its Grand Prix, title decided, season complete, off-season and API errors.
+The tests fake only the clock and `fetch`, so everything from validation to rendering runs for real.
+
+## Deployment
+
+Cloudflare Pages builds the `main` branch with `pnpm build` and serves `build/`, with the functions in `functions/`.
+Every pull request gets a preview deployment.
