@@ -14,10 +14,13 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { useState } from "react";
 
 import { css } from "../../../../styled-system/css";
 import { UpcomingRaceResult } from "../../../types/entities";
 import { ResultRow } from "./ResultRow";
+
+const COLLAPSED_ROWS = 10;
 
 export function RaceResultEditor({
   raceResult,
@@ -59,7 +62,13 @@ export function RaceResultEditor({
     }
   };
 
-  const items = raceResult.results.map((result) => result.Driver.driverId);
+  const [showAll, setShowAll] = useState(false);
+  const raceType = raceResult.RaceEvent.eventType;
+  const canCollapse = raceResult.results.length > COLLAPSED_ROWS;
+  const visible = showAll
+    ? raceResult.results
+    : raceResult.results.slice(0, COLLAPSED_ROWS);
+  const items = visible.map((result) => result.Driver.driverId);
 
   return (
     <DndContext
@@ -68,28 +77,46 @@ export function RaceResultEditor({
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={items} strategy={verticalListSortingStrategy}>
-        <div
-          className={css({
-            padding: "0 1rem 1rem 1rem",
-          })}
-        >
-          <div
+        <div className={css({ padding: "0 0.75rem 0.75rem" })}>
+          <p
             className={css({
               color: "thinGray",
-              paddingBottom: "0.3rem",
-              fontSize: "0.9rem",
+              paddingBottom: "0.4rem",
+              fontSize: "0.85rem",
             })}
           >
-            Drag and drop to rearrange
-          </div>
-          {raceResult.results.map((result, index) => (
+            Drag drivers into finishing order, or focus a row and use Space and
+            the arrow keys.
+          </p>
+          {visible.map((result, index) => (
             <ResultRow
               key={result.Driver.driverId}
               result={result}
               index={index}
-              raceType={raceResult.RaceEvent.eventType}
+              raceType={raceType}
             />
           ))}
+          {canCollapse && (
+            <button
+              type="button"
+              aria-expanded={showAll}
+              onClick={() => setShowAll((value) => !value)}
+              className={css({
+                display: "block",
+                width: "100%",
+                paddingTop: "0.5rem",
+                textAlign: "left",
+                color: "thinGray",
+                backgroundColor: "transparent",
+                border: "none",
+                _hover: { color: "white" },
+              })}
+            >
+              {showAll
+                ? `Show the top ${COLLAPSED_ROWS} only`
+                : `Show all ${raceResult.results.length} drivers`}
+            </button>
+          )}
         </div>
       </SortableContext>
     </DndContext>

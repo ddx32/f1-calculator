@@ -114,7 +114,9 @@ export function SeasonComplete({
 
   return (
     <section>
-      <SectionHeader active={true}>Season complete</SectionHeader>
+      <SectionHeader detail="Every race has been run">
+        Season complete
+      </SectionHeader>
       <div className={css({ backgroundColor: "darkGray" })}>
         <div className={chequeredStrip} />
 

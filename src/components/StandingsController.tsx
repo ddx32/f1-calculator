@@ -4,7 +4,6 @@ import { getEventDate } from "../common/getEventDate";
 import { isSeasonOver } from "../common/getRemainingEvents";
 import { getStandingsAfterRounds } from "../services/standings";
 import { useStore } from "../store";
-import { UpcomingRaceResult } from "../types/entities";
 import { LoadError } from "./LoadError";
 import { LoadingLayout } from "./LoadingLayout";
 import { NoSeasonData } from "./NoSeasonData";
@@ -21,9 +20,10 @@ export function StandingsController() {
   const isError = useStore((s) => s.isError);
   const fetchAll = useStore((s) => s.fetchAll);
 
-  const [upcomingRaceResultList, setUpcomingRaceResultList] = useState<
-    UpcomingRaceResult[]
-  >([]);
+  const upcomingRaceResultList = useStore((s) => s.upcomingRaceResultList);
+  const setUpcomingRaceResultList = useStore(
+    (s) => s.setUpcomingRaceResultList,
+  );
   // Read once on mount: calling new Date() during render is impure.
   const [now] = useState(() => new Date());
   const hasRequiredData =
@@ -99,6 +99,14 @@ export function StandingsController() {
         driverStandings={calculatedResults.drivers}
         constructorStandings={calculatedResults.constructors}
         isFinal={seasonOver}
+        actualStandings={
+          upcomingRaceResultList.length > 0
+            ? {
+                drivers: driverStandings.DriverStandings ?? [],
+                constructors: constructorStandings.ConstructorStandings ?? [],
+              }
+            : undefined
+        }
       />
     </>
   );

@@ -1,25 +1,16 @@
-import { css, cx } from "../../../styled-system/css";
+import { css } from "../../../styled-system/css";
 import chevronSrc from "../../svg/chevron.svg";
 
-const rotated = css({
-  transform: "rotate(90deg)",
-});
-
 export const Chevron = ({ expanded }: { expanded: boolean }) => (
-  <div
+  <img
+    src={chevronSrc}
+    alt=""
     className={css({
-      flex: "1.4rem 0 0",
-      paddingRight: "0.5rem",
-      minHeight: "2rem",
+      flexShrink: 0,
+      width: "0.9rem",
+      transition: "transform 0.2s ease",
+      _motionReduce: { transition: "none" },
     })}
-  >
-    <img
-      src={chevronSrc}
-      alt=""
-      className={cx(
-        css({ transition: "transform 0.2s ease" }),
-        expanded && rotated,
-      )}
-    />
-  </div>
+    style={{ transform: expanded ? "rotate(90deg)" : undefined }}
+  />
 );

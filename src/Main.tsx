@@ -1,32 +1,31 @@
 import "./App.css";
 
 import { css } from "../styled-system/css";
-import { Changelog } from "./changelog/Changelog";
 import { Footer } from "./components/Footer";
-import { PromoBanner } from "./components/PromoBanner";
+import { HowItWorks } from "./components/layout/HowItWorks";
+import { Masthead } from "./components/layout/Masthead";
 import { StandingsController } from "./components/StandingsController";
+
 const contentContainer = css({
-  padding: "1rem",
   display: "grid",
-  gap: "1rem",
+  gap: "1.5rem",
   gridTemplateColumns: "repeat(auto-fit, minmax(20rem, 1fr))",
+  alignItems: "start",
   maxWidth: "70rem",
-  margin: "auto",
+  margin: "0 auto",
+  padding: "1.5rem 1rem 0",
 });
 
 function Main() {
   return (
-    <div className="app-container">
-      <div className={contentContainer}>
+    <>
+      <Masthead />
+      <main className={contentContainer}>
         <StandingsController />
-      </div>
-
-      <PromoBanner />
-
-      <Changelog />
-
+      </main>
+      <HowItWorks />
       <Footer />
-    </div>
+    </>
   );
 }
 

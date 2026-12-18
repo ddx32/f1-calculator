@@ -1,43 +1,53 @@
 import React from "react";
 
 import { css } from "../../../styled-system/css";
-import plusButtonSrc from "../../svg/plus-button.svg";
 
 export function AddNextRaceResults({
   raceName,
   onClick,
 }: {
   raceName: string;
-  onClick: React.MouseEventHandler<HTMLElement>;
+  onClick: React.MouseEventHandler<HTMLButtonElement>;
 }) {
   return (
-    <div
-      className={css({
-        backgroundColor: "lightGray",
-        display: "flex",
-        padding: "0.8rem",
-        gap: "0.8rem",
-        alignContent: "center",
-        cursor: "pointer",
-
-        "& > img": {
-          width: "2.5rem",
-        },
-      })}
+    <button
+      type="button"
       onClick={onClick}
+      className={css({
+        display: "flex",
+        alignItems: "center",
+        gap: "0.75rem",
+        width: "100%",
+        padding: "0.75rem",
+        textAlign: "left",
+        backgroundColor: "transparent",
+        border: "1px dashed token(colors.lightGray)",
+        _hover: { borderColor: "thinGray", backgroundColor: "darkGray" },
+      })}
     >
-      <img src={plusButtonSrc} alt="" />
-      <div className="add-next-race-text">
-        <strong
-          className={css({
-            display: "block",
-            fontSize: "1.1rem",
-          })}
-        >
-          Add next race results
-        </strong>
-        {raceName}
-      </div>
-    </div>
+      <span
+        aria-hidden="true"
+        className={css({
+          display: "grid",
+          placeItems: "center",
+          flexShrink: 0,
+          width: "2rem",
+          height: "2rem",
+          backgroundColor: "white",
+          color: "black",
+          fontSize: "1.4rem",
+          fontWeight: "bold",
+          lineHeight: 1,
+        })}
+      >
+        +
+      </span>
+      <span>
+        <strong className={css({ display: "block" })}>Add next race</strong>
+        <span className={css({ color: "thinGray", fontSize: "0.9rem" })}>
+          {raceName}
+        </span>
+      </span>
+    </button>
   );
 }

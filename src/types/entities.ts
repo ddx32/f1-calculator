@@ -88,11 +88,6 @@ export interface RaceResult {
   fastestLap: boolean;
 }
 
-export enum StandingsType {
-  CURRENT,
-  CALCULATED,
-}
-
 export enum RaceType {
   GRAND_PRIX,
   SPRINT_RACE,

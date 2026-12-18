@@ -23,7 +23,7 @@ const CONSTRUCTOR_DATA: ConstructorMeta[] = [
   },
   {
     constructorId: "red_bull",
-    primaryColor: "#001061",
+    primaryColor: "#3671C6",
     background: "#0A1248",
     foreground: "#FFFFFF",
     icon: redbullSrc,
@@ -48,7 +48,7 @@ const CONSTRUCTOR_DATA: ConstructorMeta[] = [
   },
   {
     constructorId: "alpine",
-    primaryColor: "#023E9B",
+    primaryColor: "#0093CC",
   },
   {
     constructorId: "aston_martin",
@@ -69,6 +69,18 @@ const CONSTRUCTOR_DATA: ConstructorMeta[] = [
     constructorId: "haas",
     primaryColor: "#e3e3e3",
   },
+  {
+    constructorId: "rb",
+    primaryColor: "#6692FF",
+  },
+  {
+    constructorId: "audi",
+    primaryColor: "#F50537",
+  },
+  {
+    constructorId: "cadillac",
+    primaryColor: "#8D9196",
+  },
 ];
 
 export default CONSTRUCTOR_DATA;
@@ -76,5 +88,12 @@ export default CONSTRUCTOR_DATA;
 export function getConstructorMeta(constructor: Constructor) {
   return CONSTRUCTOR_DATA.find(
     (meta) => meta.constructorId === constructor.constructorId,
+  );
+}
+
+/** A team's stripe colour, or a neutral grey for teams without one. */
+export function getTeamColor(constructor: Constructor | undefined) {
+  return (
+    (constructor && getConstructorMeta(constructor)?.primaryColor) ?? "#4E4E4E"
   );
 }

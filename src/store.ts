@@ -1,3 +1,4 @@
+import { SetStateAction } from "react";
 import { create } from "zustand";
 
 import { fetchApi } from "./api/api";
@@ -12,7 +13,12 @@ import {
   DriverStandingsResponseSchema,
   RaceScheduleResponseSchema,
 } from "./types/apiSchemas";
-import { RaceEvent, RaceTable, StandingsList } from "./types/entities";
+import {
+  RaceEvent,
+  RaceTable,
+  StandingsList,
+  UpcomingRaceResult,
+} from "./types/entities";
 
 function fetchSeason(season: number) {
   return Promise.all([
@@ -31,7 +37,13 @@ interface F1Store {
   constructorStandings: StandingsList | undefined;
   raceSchedule: RaceTable | undefined;
   eventSchedule: RaceEvent[];
-  changelog: string | undefined;
+  /** Races the user has simulated, in calendar order. */
+  upcomingRaceResultList: UpcomingRaceResult[];
+  setUpcomingRaceResultList: (
+    update: SetStateAction<UpcomingRaceResult[]>,
+  ) => void;
+  /** undefined: not requested; "": loading; null: failed. */
+  changelog: string | null | undefined;
   isLoading: boolean;
   isError: boolean;
   fetchAll: () => Promise<void>;
@@ -43,6 +55,14 @@ export const useStore = create<F1Store>((set, get) => ({
   constructorStandings: undefined,
   raceSchedule: undefined,
   eventSchedule: [],
+  upcomingRaceResultList: [],
+  setUpcomingRaceResultList: (update) =>
+    set((state) => ({
+      upcomingRaceResultList:
+        typeof update === "function"
+          ? update(state.upcomingRaceResultList)
+          : update,
+    })),
   changelog: undefined,
   isLoading: false,
   isError: false,
@@ -84,16 +104,17 @@ export const useStore = create<F1Store>((set, get) => ({
   },
 
   fetchChangelog: async () => {
-    // "" marks the request as started, so a second mount doesn't refetch.
-    if (get().changelog !== undefined) return;
+    // Skip while loading ("") or loaded; retry after a failure (null).
+    if (typeof get().changelog === "string") return;
     set({ changelog: "" });
 
     try {
       const response = await fetch("/changelog.md");
+      if (!response.ok) throw new Error(`${response.status} changelog`);
       const text = await response.text();
       set({ changelog: text });
     } catch {
-      // Changelog is non-critical, silently fail
+      set({ changelog: null });
     }
   },
 }));

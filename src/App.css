@@ -22,4 +22,15 @@
 	a {
 		color: #fff;
 	}
+
+	:focus-visible {
+		outline: 2px solid #E1A500;
+		outline-offset: 2px;
+	}
+
+	button {
+		font: inherit;
+		color: inherit;
+		cursor: pointer;
+	}
 }

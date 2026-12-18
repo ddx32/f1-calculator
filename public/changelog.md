@@ -1,3 +1,14 @@
+### 2026-12-18
+
+- A fresh look for the whole app. Standings read like a broadcast timing tower, with each team's colour, the gap to the leader and the title trophy on every row. The top 5 show by default; expand to see everyone.
+- Simulated races now show their effect. The standings become "Projected standings", rows slide into their new places, arrows show places gained and lost, and changed points flash gold.
+- The header shows the season at a glance: one segment per round, filling in as races are run and as you simulate the rest.
+- The race editor lists the top 10 by default, with the full grid one click away. Rows can also be reordered with the keyboard.
+- When every race has been run, the app celebrates the drivers' and constructors' champions and keeps the final standings.
+- In the off-season, before the new season's first race, you'll see last season's final standings instead of an empty page.
+- If the standings can't be loaded, the app says so and offers to try again.
+- The changelog moved here, behind "What's new".
+
 ### 2025-04-25
 
 - Refactored large parts of the codebase to adapt to some quirks of the new [jolpica-f1 API](https://github.com/jolpica/jolpica-f1), which is a spiritual successor to the now defunct ergast API, followed up by a proper caching setup via Cloudflare workers.
