@@ -4,7 +4,6 @@ export const onRequest: PagesFunction<Env> = async ({ env, params }) => {
     path = path.join("/");
   }
   const urlString = `${env.API_URL}${path}`;
-  console.log("url:", urlString);
 
   let response = await fetch(urlString, {
     cf: {

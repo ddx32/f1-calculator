@@ -5,6 +5,6 @@ standings might look like given specific results. This app will help you do just
 upcoming race results you can calculate title chances and create your own season scenarios. Useful for F1 enthusiasts,
 the media and sport statistics buffs.
 
-The source data is sourced from the amazing [Ergast Motorsport API](https://ergast.com/mrd/).
+The source data is sourced from the amazing [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) (Ergast-compatible).
 
-Deploys via Netlify to <https://f1calculator.com/>.
+Deploys via Cloudflare Pages to <https://f1calculator.com/>.
