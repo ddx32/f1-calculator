@@ -6,8 +6,8 @@
   "scripts": {
     "start": "vite",
     "build": "tsc && vite build",
-    "lint": "eslint",
-    "lint:fix": "eslint --fix",
+    "lint": "oxlint && prettier --check '**/*.{js,ts,tsx}'",
+    "lint:fix": "oxlint --fix && prettier --write '**/*.{js,ts,tsx}'",
     "preview": "vite preview",
     "generate-types": "wrangler types",
     "tsc": "npm run generate-types && tsc --project tsconfig.app.json --noEmit && tsc --project tsconfig.node.json --noEmit",
@@ -37,7 +37,6 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@pandacss/dev": "^2.7.0",
     "@pandacss/preset-base": "^2.7.0",
     "@pandacss/preset-panda": "^2.7.0",
@@ -45,16 +44,11 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-prettier": "^5.5.7",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.8",
-    "eslint-plugin-simple-import-sort": "^12.1.1",
+    "eslint-plugin-simple-import-sort": "^14.0.0",
+    "oxlint": "^1.98.0",
     "postcss": "^8.5.35",
     "prettier": "^3.10.3",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.76.0",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2",
     "wrangler": "^4.176.0"
