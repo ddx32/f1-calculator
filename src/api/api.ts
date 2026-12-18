@@ -20,6 +20,9 @@ export async function fetchApi<T>(
   schema: z.ZodType<T>,
 ): Promise<T> {
   const response = await fetch(`${baseUrl}/${apiPaths[endpoint]}`);
+  if (!response.ok) {
+    throw new Error(`${response.status} ${response.statusText}: ${endpoint}`);
+  }
   const data = await response.json();
 
   try {

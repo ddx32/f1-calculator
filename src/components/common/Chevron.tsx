@@ -1,6 +1,4 @@
-import classNames from "classnames";
-
-import { css } from "../../../styled-system/css";
+import { css, cx } from "../../../styled-system/css";
 import chevronSrc from "../../svg/chevron.svg";
 
 const rotated = css({
@@ -18,9 +16,10 @@ export const Chevron = ({ expanded }: { expanded: boolean }) => (
     <img
       src={chevronSrc}
       alt=""
-      className={classNames(css({ transition: "transform 0.2s ease" }), {
-        [rotated]: expanded,
-      })}
+      className={cx(
+        css({ transition: "transform 0.2s ease" }),
+        expanded && rotated,
+      )}
     />
   </div>
 );

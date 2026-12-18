@@ -1,5 +1,3 @@
-import classNames from "classnames";
-
 import { css } from "../../../styled-system/css";
 import trophyPotentialSrc from "../../svg/trophy-potential.svg";
 import trophySecuredSrc from "../../svg/trophy-secured.svg";
@@ -18,13 +16,7 @@ function getDescription(titleChance: TitleChance): string {
 
 export function TitleTrophy<T extends Standing>({ standing }: { standing: T }) {
   return standing.titleChance ? (
-    <div
-      className={classNames({
-        potentialTitle: standing.titleChance === TitleChance.POTENTIAL,
-        securedTitle: standing.titleChance === TitleChance.SECURED,
-      })}
-      title={getDescription(standing.titleChance)}
-    >
+    <div title={getDescription(standing.titleChance)}>
       {standing.titleChance === TitleChance.POTENTIAL && (
         <img
           src={trophyPotentialSrc}
