@@ -1,11 +1,13 @@
 import { useState } from "react";
 
 import { getEventDate } from "../common/getEventDate";
+import { isSeasonOver } from "../common/getRemainingEvents";
 import { getStandingsAfterRounds } from "../services/standings";
 import { useStore } from "../store";
 import { UpcomingRaceResult } from "../types/entities";
 import { LoadingLayout } from "./LoadingLayout";
 import { NoSeasonData } from "./NoSeasonData";
+import { SeasonComplete } from "./SeasonComplete";
 import { Standings } from "./Standings/Standings";
 import { UpcomingRaceResultList } from "./UpcomingRaceResults/UpcomingRaceResultList";
 
@@ -62,21 +64,34 @@ export function StandingsController() {
     ),
   };
 
+  const seasonOver = isSeasonOver(eventSchedule, lastRound);
+  const driverChampion = driverStandings.DriverStandings?.[0];
+  const constructorChampion = constructorStandings.ConstructorStandings?.[0];
+
   return (
     <>
-      <UpcomingRaceResultList
-        raceSchedule={eventSchedule}
-        lastRound={lastRound}
-        driverStandings={driverStandings.DriverStandings || []}
-        upcomingRaceResultList={upcomingRaceResultList}
-        setUpcomingRaceResultList={setUpcomingRaceResultList}
-      />
+      {seasonOver && driverChampion && constructorChampion ? (
+        <SeasonComplete
+          eventSchedule={eventSchedule}
+          driverChampion={driverChampion}
+          constructorChampion={constructorChampion}
+        />
+      ) : (
+        <UpcomingRaceResultList
+          raceSchedule={eventSchedule}
+          lastRound={lastRound}
+          driverStandings={driverStandings.DriverStandings || []}
+          upcomingRaceResultList={upcomingRaceResultList}
+          setUpcomingRaceResultList={setUpcomingRaceResultList}
+        />
+      )}
 
       <Standings
         lastRound={lastCalculatedRound || lastRound}
         raceSchedule={eventSchedule}
         driverStandings={calculatedResults.drivers}
         constructorStandings={calculatedResults.constructors}
+        isFinal={seasonOver}
       />
     </>
   );

@@ -1,6 +1,6 @@
 import { css } from "../../../styled-system/css";
-import CONSTRUCTOR_DATA from "../../constants/constructorsData";
-import { Constructor, ConstructorStanding } from "../../types/entities";
+import { getConstructorMeta } from "../../constants/constructorsData";
+import { ConstructorStanding } from "../../types/entities";
 
 const pill = css({
   padding: "0.25rem 0.5rem",
@@ -16,13 +16,6 @@ const pill = css({
     maxWidth: "2.5rem",
   },
 });
-
-function getConstructorMeta(constructor: Constructor) {
-  return CONSTRUCTOR_DATA.find(
-    (constructorMeta) =>
-      constructorMeta.constructorId === constructor.constructorId,
-  );
-}
 
 type Props = {
   constructorStanding: ConstructorStanding;

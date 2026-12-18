@@ -3,6 +3,7 @@ import ferrariSrc from "../svg/teams/ferrari.svg";
 import mclarenSrc from "../svg/teams/mclaren.svg";
 import mercedesSrc from "../svg/teams/mercedes.svg";
 import redbullSrc from "../svg/teams/redbull.svg";
+import { Constructor } from "../types/entities";
 
 export interface ConstructorMeta {
   constructorId: string;
@@ -71,3 +72,9 @@ const CONSTRUCTOR_DATA: ConstructorMeta[] = [
 ];
 
 export default CONSTRUCTOR_DATA;
+
+export function getConstructorMeta(constructor: Constructor) {
+  return CONSTRUCTOR_DATA.find(
+    (meta) => meta.constructorId === constructor.constructorId,
+  );
+}

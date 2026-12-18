@@ -24,6 +24,7 @@ export default defineConfig({
           midGray: { value: "#313131" },
           lightGray: { value: "#4E4E4E" },
           thinGray: { value: "#B4B4B4" },
+          gold: { value: "#E1A500" },
         },
       },
     },

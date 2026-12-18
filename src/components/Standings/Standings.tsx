@@ -14,6 +14,7 @@ type Props = {
   constructorStandings: ConstructorStanding[];
   raceSchedule: RaceEvent[];
   lastRound: RaceEvent;
+  isFinal?: boolean;
 };
 
 export function Standings({
@@ -21,6 +22,7 @@ export function Standings({
   raceSchedule,
   driverStandings,
   constructorStandings,
+  isFinal = false,
 }: Props) {
   const lastRoundTitle = `${lastRound.Race.season} ${lastRound.Race.raceName}${
     lastRound.eventType === RaceType.SPRINT_RACE ? " (Sprint race)" : ""
@@ -28,7 +30,9 @@ export function Standings({
 
   return (
     <section>
-      <SectionHeader active={true}>Calculated standings</SectionHeader>
+      <SectionHeader active={true}>
+        {isFinal ? "Final standings" : "Calculated standings"}
+      </SectionHeader>
       <div className="standings-container">
         <div
           className={css({
@@ -38,7 +42,7 @@ export function Standings({
           })}
         >
           <h3 className={css({ fontSize: "1rem", fontWeight: "normal" })}>
-            Last Round: {lastRoundTitle}
+            {isFinal ? "Final Round" : "Last Round"}: {lastRoundTitle}
           </h3>
         </div>
 
