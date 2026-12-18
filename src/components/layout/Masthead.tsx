@@ -1,5 +1,5 @@
 import { css } from "../../../styled-system/css";
-import chequeredFlagSrc from "../../svg/chequered-flag.svg";
+import { SeasonStrip } from "./SeasonStrip";
 import { WhatsNew } from "./WhatsNew";
 
 export function Masthead() {
@@ -11,43 +11,44 @@ export function Masthead() {
     >
       <div
         className={css({
-          display: "flex",
-          alignItems: "center",
-          gap: "1rem",
           maxWidth: "70rem",
           margin: "0 auto",
-          padding: "1rem",
+          padding: { base: "1rem 1rem 1.25rem", md: "1.5rem 1rem" },
         })}
       >
-        <img
-          src={chequeredFlagSrc}
-          alt=""
+        <div
           className={css({
-            width: { base: "2rem", md: "2.75rem" },
-            flexShrink: 0,
+            display: "flex",
+            alignItems: "flex-start",
+            justifyContent: "space-between",
+            gap: "1rem",
           })}
-        />
-        <div className={css({ flex: 1, minWidth: 0 })}>
-          <h1
-            className={css({
-              fontSize: { base: "1.2rem", md: "1.6rem" },
-              fontWeight: "bold",
-              lineHeight: 1.1,
-            })}
-          >
-            F1 Championship Calculator
-          </h1>
-          <p
-            className={css({
-              display: { base: "none", sm: "block" },
-              color: "thinGray",
-              fontSize: "0.95rem",
-            })}
-          >
-            Play out the rest of the season and see who can still win the title.
-          </p>
+        >
+          <div className={css({ minWidth: 0 })}>
+            <h1
+              className={css({
+                fontSize: { base: "1.4rem", md: "2.1rem" },
+                fontWeight: "bold",
+                lineHeight: 1,
+                letterSpacing: "-0.01em",
+              })}
+            >
+              F1 Championship Calculator
+            </h1>
+            <p
+              className={css({
+                color: "thinGray",
+                fontSize: { base: "0.9rem", md: "1rem" },
+                marginTop: "0.4rem",
+              })}
+            >
+              Play out the rest of the season and see who can still win the
+              title.
+            </p>
+          </div>
+          <WhatsNew />
         </div>
-        <WhatsNew />
+        <SeasonStrip />
       </div>
     </header>
   );

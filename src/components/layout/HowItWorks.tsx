@@ -54,22 +54,21 @@ export function HowItWorks() {
       <div
         className={css({
           position: "relative",
-          padding: { base: "9rem 1rem 1.25rem", md: "2rem 1.5rem" },
+          padding: { base: "13.5rem 1rem 1.25rem", md: "2rem 1.5rem" },
           backgroundColor: "darkGray",
           backgroundImage: {
-            base: "linear-gradient(180deg, rgba(41,41,41,0) 3rem, #292929 8.5rem), url(/cars.jpg)",
-            md: "linear-gradient(90deg, #292929 52%, rgba(41,41,41,0.5) 66%, rgba(41,41,41,0) 82%), url(/cars.jpg)",
+            base: "linear-gradient(180deg, rgba(41,41,41,0) 10rem, #292929 13.5rem), url(/race.jpg)",
+            md: "linear-gradient(90deg, #292929 36%, rgba(41,41,41,0.6) 46%, rgba(41,41,41,0) 58%), url(/race.jpg)",
           },
           backgroundRepeat: "no-repeat",
-          // The cars sit in the top half, just left of centre; scale from
-          // the top and shift so they land in the band's right third.
+          // The cars sit at 30–73% across and 47–85% down the photo.
           backgroundPosition: {
-            base: "0 0, 47% 0",
-            md: "0 0, 22% 0",
+            base: "0 0, 55% -1.5rem",
+            md: "0 0, 100% 100%",
           },
           backgroundSize: {
-            base: "100% 100%, auto 14rem",
-            md: "100% 100%, auto 130%",
+            base: "100% 100%, 140% auto",
+            md: "100% 100%, 65% auto",
           },
         })}
       >
@@ -104,7 +103,7 @@ export function HowItWorks() {
             },
             gap: { base: "1rem", md: "1.5rem" },
             marginTop: "1.5rem",
-            maxWidth: { md: "36rem" },
+            maxWidth: { md: "32rem" },
           })}
         >
           {steps.map((step, index) => (

@@ -1,3 +1,4 @@
+import { SetStateAction } from "react";
 import { create } from "zustand";
 
 import { fetchApi } from "./api/api";
@@ -12,7 +13,12 @@ import {
   DriverStandingsResponseSchema,
   RaceScheduleResponseSchema,
 } from "./types/apiSchemas";
-import { RaceEvent, RaceTable, StandingsList } from "./types/entities";
+import {
+  RaceEvent,
+  RaceTable,
+  StandingsList,
+  UpcomingRaceResult,
+} from "./types/entities";
 
 function fetchSeason(season: number) {
   return Promise.all([
@@ -31,6 +37,11 @@ interface F1Store {
   constructorStandings: StandingsList | undefined;
   raceSchedule: RaceTable | undefined;
   eventSchedule: RaceEvent[];
+  /** Races the user has simulated, in calendar order. */
+  upcomingRaceResultList: UpcomingRaceResult[];
+  setUpcomingRaceResultList: (
+    update: SetStateAction<UpcomingRaceResult[]>,
+  ) => void;
   /** undefined: not requested; "": loading; null: failed. */
   changelog: string | null | undefined;
   isLoading: boolean;
@@ -44,6 +55,14 @@ export const useStore = create<F1Store>((set, get) => ({
   constructorStandings: undefined,
   raceSchedule: undefined,
   eventSchedule: [],
+  upcomingRaceResultList: [],
+  setUpcomingRaceResultList: (update) =>
+    set((state) => ({
+      upcomingRaceResultList:
+        typeof update === "function"
+          ? update(state.upcomingRaceResultList)
+          : update,
+    })),
   changelog: undefined,
   isLoading: false,
   isError: false,

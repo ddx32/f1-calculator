@@ -476,3 +476,19 @@ describe("what's new", () => {
     ).toBeTruthy();
   });
 });
+
+test("the header's season strip counts raced and simulated rounds", async () => {
+  const { user } = renderApp(scenarios.afterRound1);
+  await loaded();
+
+  expect(screen.getByText("2030 season")).toBeTruthy();
+  expect(screen.getByText("Round 1 of 4")).toBeTruthy();
+
+  await user.click(addNextRace()); // R2 sprint
+  await user.click(addNextRace()); // R2 Grand Prix
+  await user.click(addNextRace()); // R3
+  expect(screen.getByText("Round 1 of 4, 2 simulated")).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: "Remove last race" }));
+  expect(screen.getByText("Round 1 of 4, 1 simulated")).toBeTruthy();
+});

@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, useState } from "react";
+import { SetStateAction, useState } from "react";
 
 import {
   getRemainingEventCount,
@@ -20,7 +20,9 @@ type Props = {
   raceSchedule: RaceEvent[];
   driverStandings: DriverStanding[];
   upcomingRaceResultList: UpcomingRaceResult[];
-  setUpcomingRaceResultList: Dispatch<SetStateAction<UpcomingRaceResult[]>>;
+  setUpcomingRaceResultList: (
+    update: SetStateAction<UpcomingRaceResult[]>,
+  ) => void;
 };
 
 export function UpcomingRaceResultList({
