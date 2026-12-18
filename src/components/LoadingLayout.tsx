@@ -3,7 +3,7 @@ import { css } from "../../styled-system/css";
 export function LoadingLayout() {
   return (
     <>
-      <div>
+      <div role="status" aria-label="Loading standings">
         <div
           className={css({
             width: "30%",

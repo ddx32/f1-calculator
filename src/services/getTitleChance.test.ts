@@ -26,3 +26,20 @@ test("should calculate title chance", () => {
       .titleChance,
   ).toBe(TitleChance.NONE);
 });
+
+test("a points tie at the end is decided on wins", () => {
+  const [leader, rival] = driverStandings;
+  const tied = [
+    { ...leader, points: 300, wins: 3 },
+    { ...rival, points: 300, wins: 2 },
+  ];
+  const finalEvent = raceEvents.at(-1)!;
+
+  const [first, second] = getStandingsWithTitleChance(
+    tied,
+    raceEvents,
+    finalEvent,
+  );
+  expect(first.titleChance).toBe(TitleChance.SECURED);
+  expect(second.titleChance).toBe(TitleChance.NONE);
+});
