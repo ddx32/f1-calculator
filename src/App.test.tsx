@@ -1,7 +1,11 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
-import { scenarios, seasonCompleteNoSprints } from "../fixtures/api/season2030";
+import {
+  offSeason,
+  scenarios,
+  seasonCompleteNoSprints,
+} from "../fixtures/api/season2030";
 import { renderApp } from "./test/renderApp";
 
 const NO_DATA = "There is no data available or the season has not started yet!";
@@ -37,22 +41,35 @@ describe("loading and empty states", () => {
     ).toBeTruthy();
   });
 
-  test("pre-season: no standings yet shows the no-data message", async () => {
+  test("pre-season with no previous season to fall back to shows the no-data message", async () => {
     renderApp(scenarios.preSeason);
 
     expect(await screen.findByText(NO_DATA)).toBeTruthy();
     expect(screen.queryByText("Add next race results")).toBeNull();
   });
 
-  test("API error shows the no-data message", async () => {
-    renderApp(scenarios.afterRound1, {
-      api: () => new Response("Bad gateway", { status: 502 }),
+  test("API error shows a retryable error, and retrying loads the standings", async () => {
+    let failing = true;
+    const { user } = renderApp(scenarios.afterRound1, {
+      api: () =>
+        failing ? new Response("Bad gateway", { status: 502 }) : undefined,
     });
 
-    expect(await screen.findByText(NO_DATA)).toBeTruthy();
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("Couldn't load the standings")).toBeTruthy();
+    expect(screen.queryByText(NO_DATA)).toBeNull();
+
+    failing = false;
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    await loaded();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      screen.getByText("Last Round: 2030 Bahrain Grand Prix"),
+    ).toBeTruthy();
   });
 
-  test("malformed API response fails validation and shows the no-data message", async () => {
+  test("malformed API response fails validation and shows the error", async () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
@@ -60,8 +77,29 @@ describe("loading and empty states", () => {
       api: () => new Response(JSON.stringify({ MRData: { nope: true } })),
     });
 
-    expect(await screen.findByText(NO_DATA)).toBeTruthy();
+    expect(await screen.findByRole("alert")).toBeTruthy();
     expect(consoleError).toHaveBeenCalled();
+  });
+});
+
+describe("off-season", () => {
+  test("falls back to last season's final standings until the new season starts", async () => {
+    const { fetchMock } = renderApp(offSeason);
+    await loaded();
+
+    expect(
+      screen.getByRole("heading", { name: "That's a wrap on 2030" }),
+    ).toBeTruthy();
+    expect(screen.getByText(/See you in 2031!/)).toBeTruthy();
+    expect(
+      screen.getByText("Final Round: 2030 Abu Dhabi Grand Prix"),
+    ).toBeTruthy();
+
+    const apiUrls = fetchMock.mock.calls
+      .map(([url]) => String(url))
+      .filter((url) => url.startsWith("/api/"));
+    expect(apiUrls.filter((url) => url.includes("/2031/"))).toHaveLength(3);
+    expect(apiUrls.filter((url) => url.includes("/2030/"))).toHaveLength(3);
   });
 });
 
@@ -71,9 +109,9 @@ test("fetches each endpoint once, even though StrictMode mounts twice", async ()
 
   const urls = fetchMock.mock.calls.map(([url]) => String(url)).sort();
   expect(urls).toEqual([
-    expect.stringMatching(/\/constructorstandings\/$/),
-    expect.stringMatching(/\/driverstandings\/$/),
-    expect.stringMatching(/\/races\/$/),
+    "/api/2030/constructorstandings/",
+    "/api/2030/driverstandings/",
+    "/api/2030/races/",
     expect.stringMatching(/\/changelog\.md$/),
   ]);
 });

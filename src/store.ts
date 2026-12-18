@@ -14,6 +14,18 @@ import {
 } from "./types/apiSchemas";
 import { RaceEvent, RaceTable, StandingsList } from "./types/entities";
 
+function fetchSeason(season: number) {
+  return Promise.all([
+    fetchApi("driverStandings", season, DriverStandingsResponseSchema),
+    fetchApi(
+      "constructorStandings",
+      season,
+      ConstructorStandingsResponseSchema,
+    ),
+    fetchApi("raceSchedule", season, RaceScheduleResponseSchema),
+  ]);
+}
+
 interface F1Store {
   driverStandings: StandingsList | undefined;
   constructorStandings: StandingsList | undefined;
@@ -41,11 +53,17 @@ export const useStore = create<F1Store>((set, get) => ({
     set({ isLoading: true, isError: false });
 
     try {
-      const [driverData, constructorData, raceData] = await Promise.all([
-        fetchApi("driverStandings", DriverStandingsResponseSchema),
-        fetchApi("constructorStandings", ConstructorStandingsResponseSchema),
-        fetchApi("raceSchedule", RaceScheduleResponseSchema),
-      ]);
+      const currentSeason = new Date().getFullYear();
+      let [driverData, constructorData, raceData] =
+        await fetchSeason(currentSeason);
+
+      // Off-season (New Year until the first race has standings): keep
+      // showing last season's final standings instead of an empty page.
+      if (!driverData.MRData.StandingsTable.StandingsLists.length) {
+        [driverData, constructorData, raceData] = await fetchSeason(
+          currentSeason - 1,
+        );
+      }
 
       const driverStandings = transformDriverStandings(driverData);
       const constructorStandings =

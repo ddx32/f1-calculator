@@ -204,16 +204,38 @@ function constructorStandings(
   };
 }
 
-export type Scenario = {
-  /** What Date.now() returns while the scenario renders. */
-  now: string;
+export type SeasonResponses = {
   drivers: IDriverStandings;
   constructors: IConstructorStandings;
   schedule: IRaceSchedule;
 };
 
+export type Scenario = SeasonResponses & {
+  /** What Date.now() returns while the scenario renders; its year is the
+   * season the app requests first. */
+  now: string;
+  /** Served for the year before `now`'s (the off-season fallback). Any
+   * other year gets an empty season. */
+  previousSeason?: SeasonResponses;
+};
+
+/** What the API returns for a season with no results (or no calendar) yet. */
+export function emptySeason(season: string): SeasonResponses {
+  const standingsTable = {
+    season,
+    round: "0",
+    StandingsLists: [],
+  };
+  return {
+    drivers: { MRData: { ...mrData(0), StandingsTable: standingsTable } },
+    constructors: { MRData: { ...mrData(0), StandingsTable: standingsTable } },
+    schedule: { MRData: { ...mrData(0), RaceTable: { season, Races: [] } } },
+  };
+}
+
 export const scenarios = {
-  /** Before round 1: the API has the calendar but no standings yet. */
+  /** Before round 1: the API has the calendar but no standings yet, and
+   * there's no previous season to fall back to. */
   preSeason: {
     now: "2030-02-20T12:00:00Z",
     drivers: driverStandings(0, []),
@@ -342,6 +364,16 @@ export const seasonCompleteNoSprints: Scenario = {
     ["antonelli", 40, 0],
   ]),
   schedule: scheduleWithoutSprints,
+};
+
+/**
+ * January 2031: the new season has no standings (or calendar) yet, so the
+ * app falls back to the completed 2030 season.
+ */
+export const offSeason: Scenario = {
+  now: "2031-01-05T12:00:00Z",
+  ...emptySeason("2031"),
+  previousSeason: scenarios.seasonComplete,
 };
 
 export const changelogMarkdown = `### 2030-01-01
