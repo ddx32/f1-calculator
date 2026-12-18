@@ -1,5 +1,7 @@
 import { css } from "../../styled-system/css";
 
+const currentYear = new Date().getFullYear();
+
 export function Footer() {
   return (
     <footer
@@ -12,7 +14,7 @@ export function Footer() {
       })}
     >
       <div>
-        &copy; {new Date().getFullYear().toString()}{" "}
+        &copy; {currentYear}{" "}
         <a href="https://filipruzicka.com">Filip Růžička</a>
       </div>
       <div>
