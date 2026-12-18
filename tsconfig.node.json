@@ -20,7 +20,7 @@
   },
   "include": [
     "vite.config.ts",
-    "functions/**/*.ts",
+    "worker/**/*.ts",
     "worker-configuration.d.ts"
   ]
 }

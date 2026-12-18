@@ -1,6 +1,11 @@
 name = "race-calculator"
-pages_build_output_dir = "build"
+main = "worker/index.ts"
 compatibility_date = "2025-05-30"
+
+[assets]
+directory = "build"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api", "/api/*"]
 
 [vars]
 API_URL = "https://api.jolpi.ca/ergast/f1/"

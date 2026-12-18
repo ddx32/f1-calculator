@@ -34,7 +34,7 @@ Live at <https://f1calculator.com/>. Data comes from the [Jolpica F1 API](https:
 | Build           | [Vite 8](https://vite.dev/) with the SWC React plugin, [TypeScript 7](https://www.typescriptlang.org/) |
 | Lint and format | [oxlint](https://oxc.rs/docs/guide/usage/linter) and [Prettier](https://prettier.io/)                  |
 | Tests           | [Vitest 5](https://vitest.dev/), [Testing Library](https://testing-library.com/), jsdom, V8 coverage   |
-| Hosting         | [Cloudflare Pages](https://pages.cloudflare.com/), with a Pages Function as a caching API proxy        |
+| Hosting         | [Cloudflare Workers](https://workers.cloudflare.com/): static assets plus a caching API proxy          |
 | CI              | GitHub Actions: lint, type check and tests on every pull request                                       |
 
 ## Getting started
@@ -46,8 +46,8 @@ pnpm install   # also runs Panda codegen into styled-system/
 pnpm start     # dev server at http://localhost:5173
 ```
 
-In development, Vite proxies `/api` to the production site, so you get real data without running the Cloudflare
-function locally.
+In development, Vite proxies `/api` to the production site, so you get real data without running the Worker
+locally. To run the production setup locally, `pnpm build && pnpm wrangler dev`.
 
 ### Scripts
 
@@ -59,6 +59,7 @@ function locally.
 | `pnpm test`     | Run Vitest in watch mode (`pnpm test --run` for a single run)             |
 | `pnpm coverage` | Run the tests with a coverage report                                      |
 | `pnpm lint`     | oxlint and a Prettier check (`pnpm lint:fix` to fix)                      |
+| `pnpm deploy`   | Build and deploy the Worker with Wrangler                                 |
 | `pnpm tsc`      | Generate Cloudflare Worker types, then type check the app and the tooling |
 
 ## How it works
@@ -75,14 +76,14 @@ function locally.
 
 ### API proxy and caching
 
-The browser never calls Jolpica directly. `functions/api/[[path]].ts` is a Cloudflare Pages Function that forwards
+The browser never calls Jolpica directly. `worker/index.ts` is a Cloudflare Worker that forwards
 `/api/*` to the URL in `API_URL` (set in `wrangler.toml`). It caches responses at Cloudflare's edge for an hour and
 tells browsers to cache them for 25 minutes. This keeps traffic to the community-run API low.
 
 ### Project structure
 
 ```
-functions/api/        Cloudflare Pages Function: the API proxy
+worker/               Cloudflare Worker: the API proxy
 fixtures/api/         Fake API responses for the tests (a 4-round 2030 season)
 public/               Static files: changelog, images
 src/
@@ -107,5 +108,6 @@ The tests fake only the clock and `fetch`, so everything from validation to rend
 
 ## Deployment
 
-Cloudflare Pages builds the `main` branch with `pnpm build` and serves `build/`, with the functions in `functions/`.
-Every pull request gets a preview deployment.
+Cloudflare Workers Builds deploys the `main` branch: it runs `pnpm build`, then `wrangler deploy`. `wrangler.toml` serves
+`build/` as static assets and runs the Worker only for `/api/*`. Other branches are uploaded with `wrangler versions
+upload` and get a preview URL.
