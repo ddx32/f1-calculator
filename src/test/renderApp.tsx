@@ -3,12 +3,17 @@ import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { vi } from "vitest";
 
-import { changelogMarkdown, Scenario } from "../../fixtures/api/season2030";
+import {
+  changelogMarkdown,
+  emptySeason,
+  Scenario,
+} from "../../fixtures/api/season2030";
 import App from "../App";
 
 type ApiOverrides = {
-  /** Replace the API's response, e.g. an error status or malformed body. */
-  api?: () => Response | Promise<Response>;
+  /** Replace the API's response, e.g. an error status or malformed body.
+   * Return undefined to fall through to the scenario's data. */
+  api?: () => Response | undefined | Promise<Response | undefined>;
   changelog?: () => Response | Promise<Response>;
 };
 
@@ -19,8 +24,7 @@ const json = (body: unknown) =>
 
 /**
  * Render the whole app (in StrictMode, as in production) against a fixture
- * scenario. Only Date is faked, so
- * "now" is pinned while promises and timers behave normally.
+ * scenario. Only Date is faked, so "now" is pinned while promises and timers behave normally.
  */
 export function renderApp(scenario: Scenario, overrides: ApiOverrides = {}) {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -31,11 +35,22 @@ export function renderApp(scenario: Scenario, overrides: ApiOverrides = {}) {
     if (url.endsWith("/changelog.md")) {
       return overrides.changelog?.() ?? new Response(changelogMarkdown);
     }
-    if (overrides.api) return overrides.api();
-    if (url.includes("/driverstandings/")) return json(scenario.drivers);
+    const overridden = await overrides.api?.();
+    if (overridden) return overridden;
+
+    const year = Number(url.match(/\/api\/(\d{4})\//)?.[1]);
+    const currentYear = new Date(scenario.now).getUTCFullYear();
+    const season =
+      year === currentYear
+        ? scenario
+        : year === currentYear - 1 && scenario.previousSeason
+          ? scenario.previousSeason
+          : emptySeason(String(year));
+
+    if (url.includes("/driverstandings/")) return json(season.drivers);
     if (url.includes("/constructorstandings/"))
-      return json(scenario.constructors);
-    if (url.includes("/races/")) return json(scenario.schedule);
+      return json(season.constructors);
+    if (url.includes("/races/")) return json(season.schedule);
     throw new Error(`Unexpected fetch in test: ${url}`);
   });
   vi.stubGlobal("fetch", fetchMock);

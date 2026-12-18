@@ -5,6 +5,7 @@ import { isSeasonOver } from "../common/getRemainingEvents";
 import { getStandingsAfterRounds } from "../services/standings";
 import { useStore } from "../store";
 import { UpcomingRaceResult } from "../types/entities";
+import { LoadError } from "./LoadError";
 import { LoadingLayout } from "./LoadingLayout";
 import { NoSeasonData } from "./NoSeasonData";
 import { SeasonComplete } from "./SeasonComplete";
@@ -17,6 +18,8 @@ export function StandingsController() {
   const driverStandings = useStore((s) => s.driverStandings);
   const constructorStandings = useStore((s) => s.constructorStandings);
   const isLoading = useStore((s) => s.isLoading);
+  const isError = useStore((s) => s.isError);
+  const fetchAll = useStore((s) => s.fetchAll);
 
   const [upcomingRaceResultList, setUpcomingRaceResultList] = useState<
     UpcomingRaceResult[]
@@ -30,6 +33,10 @@ export function StandingsController() {
 
   if (isLoading) {
     return <LoadingLayout />;
+  }
+
+  if (isError) {
+    return <LoadError onRetry={fetchAll} />;
   }
 
   if (!hasRequiredData) {
