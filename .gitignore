@@ -30,3 +30,5 @@ styled-system-studio
 
 # Generated types
 worker-configuration.d.ts
+# Wrangler
+.wrangler

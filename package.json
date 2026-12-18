@@ -10,6 +10,7 @@
     "lint:fix": "oxlint --fix && prettier --write '**/*.{js,ts,tsx}'",
     "preview": "vite preview",
     "generate-types": "wrangler types",
+    "deploy": "pnpm build && wrangler deploy",
     "tsc": "npm run generate-types && tsc --project tsconfig.app.json --noEmit && tsc --project tsconfig.node.json --noEmit",
     "test": "vitest",
     "coverage": "vitest run --coverage",
