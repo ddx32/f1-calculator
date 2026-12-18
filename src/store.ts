@@ -66,7 +66,9 @@ export const useStore = create<F1Store>((set, get) => ({
   },
 
   fetchChangelog: async () => {
-    if (get().changelog) return;
+    // "" marks the request as started, so a second mount doesn't refetch.
+    if (get().changelog !== undefined) return;
+    set({ changelog: "" });
 
     try {
       const response = await fetch("/changelog.md");
