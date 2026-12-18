@@ -14,8 +14,10 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { useState } from "react";
 
 import { css } from "../../../../styled-system/css";
+import { getPointsPerRace } from "../../../services/pointsCalculations";
 import { UpcomingRaceResult } from "../../../types/entities";
 import { ResultRow } from "./ResultRow";
 
@@ -59,7 +61,17 @@ export function RaceResultEditor({
     }
   };
 
-  const items = raceResult.results.map((result) => result.Driver.driverId);
+  const [showAll, setShowAll] = useState(false);
+  const raceType = raceResult.RaceEvent.eventType;
+  const scoring = raceResult.results.findIndex(
+    (_, index) => getPointsPerRace(index, raceType) === 0,
+  );
+  const canCollapse = scoring !== -1;
+  const visible =
+    canCollapse && !showAll
+      ? raceResult.results.slice(0, scoring)
+      : raceResult.results;
+  const items = visible.map((result) => result.Driver.driverId);
 
   return (
     <DndContext
@@ -79,14 +91,35 @@ export function RaceResultEditor({
             Drag drivers into finishing order, or focus a row and use Space and
             the arrow keys.
           </p>
-          {raceResult.results.map((result, index) => (
+          {visible.map((result, index) => (
             <ResultRow
               key={result.Driver.driverId}
               result={result}
               index={index}
-              raceType={raceResult.RaceEvent.eventType}
+              raceType={raceType}
             />
           ))}
+          {canCollapse && (
+            <button
+              type="button"
+              aria-expanded={showAll}
+              onClick={() => setShowAll((value) => !value)}
+              className={css({
+                display: "block",
+                width: "100%",
+                paddingTop: "0.5rem",
+                textAlign: "left",
+                color: "thinGray",
+                backgroundColor: "transparent",
+                border: "none",
+                _hover: { color: "white" },
+              })}
+            >
+              {showAll
+                ? `Show the top ${scoring} only`
+                : `Show all ${raceResult.results.length} drivers`}
+            </button>
+          )}
         </div>
       </SortableContext>
     </DndContext>
