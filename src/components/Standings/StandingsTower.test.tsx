@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { StandingsTower, TowerRow } from "./StandingsTower";
 
@@ -51,4 +51,38 @@ test("has no toggle when everything fits", () => {
 
   expect(bodyRows()).toHaveLength(3);
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+test("slides reordered rows from their old position", () => {
+  const animate = vi.fn();
+  HTMLElement.prototype.animate = animate;
+  // jsdom has no layout: place each row by its index.
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const index = this.parentElement
+        ? Array.from(this.parentElement.children).indexOf(this)
+        : 0;
+      return DOMRect.fromRect({ y: this.tagName === "TR" ? index * 40 : 0 });
+    },
+  );
+  const props = { title: "Drivers", noun: "drivers", nameHeader: "Driver" };
+  const { rerender } = render(
+    <StandingsTower {...props} rows={rows.slice(0, 3)} />,
+  );
+  expect(animate).not.toHaveBeenCalled();
+
+  // Driver 3 overtakes driver 2.
+  const [a, b, c] = rows;
+  rerender(
+    <StandingsTower
+      {...props}
+      rows={[a, { ...c, position: 2 }, { ...b, position: 3 }]}
+    />,
+  );
+
+  const slides = animate.mock.calls.map(
+    ([keyframes]) => keyframes.transform?.[0],
+  );
+  expect(slides).toEqual(["translateY(40px)", "translateY(-40px)"]);
+  delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
 });

@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import { css, cx } from "../../../styled-system/css";
 import { TitleChance } from "../../types/entities";
@@ -66,6 +66,49 @@ export function StandingsTower({
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? rows : rows.slice(0, COLLAPSED_ROWS);
   const leaderPoints = rows[0]?.points ?? 0;
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const previous =
+    useRef<Map<string, { top: number; points: string }>>(undefined);
+
+  // FLIP: after each render, slide rows from where they were to where they
+  // are, fade in rows that weren't shown, and flash points that changed.
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const origin = body.getBoundingClientRect().top;
+    const animate =
+      previous.current &&
+      typeof body.animate === "function" &&
+      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const next = new Map<string, { top: number; points: string }>();
+
+    for (const tr of Array.from(body.rows)) {
+      const top = tr.getBoundingClientRect().top - origin;
+      const points = tr.cells[2].textContent ?? "";
+      const before = previous.current?.get(tr.dataset.id!);
+      next.set(tr.dataset.id!, { top, points });
+      if (!animate) continue;
+
+      if (!before) {
+        tr.animate({ opacity: [0, 1] }, { duration: 300, easing: "ease-out" });
+        continue;
+      }
+      if (before.top !== top) {
+        tr.animate(
+          {
+            transform: [`translateY(${before.top - top}px)`, "none"],
+            // The row gaining places passes over the one it overtakes.
+            zIndex: before.top > top ? [1, 1] : [0, 0],
+          },
+          { duration: 500, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+        );
+      }
+      if (before.points !== points) {
+        tr.cells[2].animate([{ color: "#E1A500" }, {}], { duration: 900 });
+      }
+    }
+    previous.current = next;
+  });
 
   return (
     <div
@@ -105,13 +148,15 @@ export function StandingsTower({
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={bodyRef}>
           {visible.map((row) => {
             const secured = row.titleChance === TitleChance.SECURED;
             return (
               <tr
                 key={row.id}
+                data-id={row.id}
                 className={css({
+                  position: "relative",
                   backgroundColor: "midGray",
                   "& > td": { padding: "0.45rem 0.5rem" },
                 })}
