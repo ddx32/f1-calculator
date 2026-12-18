@@ -19,6 +19,8 @@ export function StandingsController() {
   const [upcomingRaceResultList, setUpcomingRaceResultList] = useState<
     UpcomingRaceResult[]
   >([]);
+  // Read once on mount: calling new Date() during render is impure.
+  const [now] = useState(() => new Date());
   const hasRequiredData =
     raceSchedule &&
     driverStandings?.DriverStandings &&
@@ -38,7 +40,6 @@ export function StandingsController() {
 
   const reversedSchedule = eventSchedule.toReversed();
 
-  const now = new Date();
   const lastRoundIndex = reversedSchedule.findIndex((event) => {
     const eventDate = getEventDate(event);
     return (
