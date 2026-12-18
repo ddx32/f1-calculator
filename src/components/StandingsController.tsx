@@ -99,6 +99,14 @@ export function StandingsController() {
         driverStandings={calculatedResults.drivers}
         constructorStandings={calculatedResults.constructors}
         isFinal={seasonOver}
+        actualStandings={
+          upcomingRaceResultList.length > 0
+            ? {
+                drivers: driverStandings.DriverStandings ?? [],
+                constructors: constructorStandings.ConstructorStandings ?? [],
+              }
+            : undefined
+        }
       />
     </>
   );

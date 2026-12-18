@@ -68,20 +68,17 @@ export function RaceResultEditor({
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={items} strategy={verticalListSortingStrategy}>
-        <div
-          className={css({
-            padding: "0 1rem 1rem 1rem",
-          })}
-        >
-          <div
+        <div className={css({ padding: "0 0.75rem 0.75rem" })}>
+          <p
             className={css({
               color: "thinGray",
-              paddingBottom: "0.3rem",
-              fontSize: "0.9rem",
+              paddingBottom: "0.4rem",
+              fontSize: "0.85rem",
             })}
           >
-            Drag and drop to rearrange
-          </div>
+            Drag drivers into finishing order, or focus a row and use Space and
+            the arrow keys.
+          </p>
           {raceResult.results.map((result, index) => (
             <ResultRow
               key={result.Driver.driverId}

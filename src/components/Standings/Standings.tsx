@@ -1,4 +1,3 @@
-import { css } from "../../../styled-system/css";
 import {
   ConstructorStanding,
   DriverStanding,
@@ -15,6 +14,11 @@ type Props = {
   raceSchedule: RaceEvent[];
   lastRound: RaceEvent;
   isFinal?: boolean;
+  /** Real standings; passed when the shown ones include simulated races. */
+  actualStandings?: {
+    drivers: DriverStanding[];
+    constructors: ConstructorStanding[];
+  };
 };
 
 export function Standings({
@@ -23,41 +27,47 @@ export function Standings({
   driverStandings,
   constructorStandings,
   isFinal = false,
+  actualStandings,
 }: Props) {
-  const lastRoundTitle = `${lastRound.Race.season} ${lastRound.Race.raceName}${
-    lastRound.eventType === RaceType.SPRINT_RACE ? " (Sprint race)" : ""
+  const roundName = `${lastRound.Race.season} ${lastRound.Race.raceName}${
+    lastRound.eventType === RaceType.SPRINT_RACE ? " (Sprint)" : ""
   }`;
+  const title = isFinal
+    ? "Final standings"
+    : actualStandings
+      ? "Projected standings"
+      : "Standings";
 
   return (
     <section>
-      <SectionHeader active={true}>
-        {isFinal ? "Final standings" : "Calculated standings"}
-      </SectionHeader>
-      <div className="standings-container">
-        <div
-          className={css({
-            backgroundColor: "lightGray",
-            padding: "0.2rem 0.5rem",
-            marginBottom: "0.4rem",
-          })}
-        >
-          <h3 className={css({ fontSize: "1rem", fontWeight: "normal" })}>
-            {isFinal ? "Final Round" : "Last Round"}: {lastRoundTitle}
-          </h3>
-        </div>
+      <SectionHeader detail={`After the ${roundName}`}>{title}</SectionHeader>
 
-        <DriverStandings
-          driverStandings={driverStandings}
-          raceSchedule={raceSchedule}
-          lastRound={lastRound}
-        />
+      <DriverStandings
+        driverStandings={driverStandings}
+        raceSchedule={raceSchedule}
+        lastRound={lastRound}
+        previousPositions={
+          actualStandings &&
+          new Map(
+            actualStandings.drivers.map((s) => [s.Driver.driverId, s.position]),
+          )
+        }
+      />
 
-        <ConstructorStandings
-          constructorStandings={constructorStandings}
-          raceSchedule={raceSchedule}
-          lastRound={lastRound}
-        />
-      </div>
+      <ConstructorStandings
+        constructorStandings={constructorStandings}
+        raceSchedule={raceSchedule}
+        lastRound={lastRound}
+        previousPositions={
+          actualStandings &&
+          new Map(
+            actualStandings.constructors.map((s) => [
+              s.Constructor.constructorId,
+              s.position,
+            ]),
+          )
+        }
+      />
     </section>
   );
 }

@@ -1,51 +1,11 @@
-import React from "react";
-
 import { css } from "../../../styled-system/css";
+import { getTeamColor } from "../../constants/constructorsData";
 import {
   RaceType,
   UpcomingRaceResult as UpcomingRaceResultType,
 } from "../../types/entities";
 import { Chevron } from "../common/Chevron";
-import { DriverPill } from "../common/DriverPill";
 import { RaceResultEditor } from "./RaceResultEditor/RaceResultEditor";
-
-const upcomingRaceContainer = css({
-  backgroundColor: "darkGray",
-  marginBottom: "0.5rem",
-});
-
-const raceEventSummary = css({
-  padding: "0.5rem",
-  display: "flex",
-  alignItems: "center",
-  gap: "0.5rem",
-  justifyContent: "center",
-  cursor: "pointer",
-});
-
-const raceEventRound = css({
-  fontSize: "1.5rem",
-  textAlign: "center",
-  flex: "3rem 0 0",
-
-  "&.expanded": {
-    fontSize: "1.2rem",
-  },
-});
-
-const raceEventDetails = css({
-  flex: "auto 1 0",
-});
-
-const raceEventShortResults = css({
-  display: "flex",
-  marginTop: "0.3rem",
-});
-
-const chevron = css({
-  flex: "1.4rem 0 0",
-  textAlign: "right",
-});
 
 export function UpcomingRaceResult({
   raceResult,
@@ -56,40 +16,83 @@ export function UpcomingRaceResult({
   raceResult: UpcomingRaceResultType;
   setRaceResult: (result: UpcomingRaceResultType) => void;
   expanded: boolean;
-  toggleExpanded: React.MouseEventHandler<HTMLElement>;
+  toggleExpanded: () => void;
 }) {
   const { RaceEvent } = raceResult;
+  const isSprint = RaceEvent.eventType === RaceType.SPRINT_RACE;
+
   return (
-    <div className={upcomingRaceContainer}>
-      <div className={raceEventSummary} onClick={toggleExpanded}>
-        <div className={`${raceEventRound} ${expanded ? "expanded" : ""}`}>
-          {RaceEvent.eventType === RaceType.SPRINT_RACE
-            ? "S"
-            : `#${RaceEvent.Race.round}`}
-        </div>
-        <div className={raceEventDetails}>
-          <div>
+    <div
+      className={css({ backgroundColor: "darkGray", marginBottom: "0.5rem" })}
+    >
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={toggleExpanded}
+        className={css({
+          display: "flex",
+          alignItems: "center",
+          gap: "0.75rem",
+          width: "100%",
+          padding: "0.6rem 0.75rem",
+          textAlign: "left",
+          backgroundColor: "transparent",
+          border: "none",
+        })}
+      >
+        <span
+          className={css({
+            flexShrink: 0,
+            minWidth: "3.25rem",
+            padding: "0.15rem 0.4rem",
+            textAlign: "center",
+            fontSize: "0.8rem",
+            fontWeight: "bold",
+            border: "1px solid",
+          })}
+          style={{
+            borderColor: isSprint ? "#E1A500" : "#4E4E4E",
+            color: isSprint ? "#E1A500" : "#FFFFFF",
+          }}
+        >
+          {isSprint ? "Sprint" : `R${RaceEvent.Race.round}`}
+        </span>
+        <span className={css({ flex: "1", minWidth: 0 })}>
+          <span className={css({ display: "block", fontWeight: "bold" })}>
             {RaceEvent.Race.raceName}
-            {RaceEvent.eventType === RaceType.SPRINT_RACE
-              ? " (Sprint race)"
-              : ""}
-          </div>
+          </span>
           {!expanded && (
-            <div className={raceEventShortResults}>
+            <span
+              className={css({
+                display: "flex",
+                gap: "0.75rem",
+                marginTop: "0.2rem",
+                fontSize: "0.85rem",
+                color: "thinGray",
+              })}
+            >
               {raceResult.results.slice(0, 3).map((result, index) => (
-                <DriverPill
-                  key={result.Driver.code}
-                  driverCode={result.Driver.code}
-                  position={index + 1}
-                />
+                <span
+                  key={result.Driver.driverId}
+                  className={css({
+                    borderLeft: "3px solid",
+                    paddingLeft: "0.35rem",
+                  })}
+                  style={{
+                    borderLeftColor: getTeamColor(result.Constructors.at(-1)),
+                  }}
+                >
+                  {index + 1}{" "}
+                  <span className={css({ color: "white" })}>
+                    {result.Driver.code}
+                  </span>
+                </span>
               ))}
-            </div>
+            </span>
           )}
-        </div>
-        <div className={chevron}>
-          <Chevron expanded={expanded} />
-        </div>
-      </div>
+        </span>
+        <Chevron expanded={expanded} />
+      </button>
 
       {expanded && (
         <RaceResultEditor

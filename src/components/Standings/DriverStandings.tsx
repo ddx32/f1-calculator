@@ -1,104 +1,54 @@
-import { useState } from "react";
-
 import { css } from "../../../styled-system/css";
+import { getTeamColor } from "../../constants/constructorsData";
 import { getStandingsWithTitleChance } from "../../services/getTitleChance";
-import helmetSrc from "../../svg/helmet.svg";
 import { DriverStanding, RaceEvent } from "../../types/entities";
-import { Chevron } from "../common/Chevron";
-import { DriverPill } from "../common/DriverPill";
-import {
-  ResultsTable,
-  ShortList,
-  StandingsContainer,
-  StandingsHeader,
-} from "./StandingsSection";
-import { TitleTrophy } from "./TitleTrophy";
+import { StandingsTower } from "./StandingsTower";
 
 type Props = {
   driverStandings: DriverStanding[];
   raceSchedule: RaceEvent[];
   lastRound: RaceEvent;
+  /** Real positions by driverId, to show movement in projected standings. */
+  previousPositions?: Map<string, number>;
 };
 
 export function DriverStandings({
   driverStandings,
   raceSchedule,
   lastRound,
+  previousPositions,
 }: Props) {
-  const [expanded, setExpanded] = useState(false);
-  const fullStandings = getStandingsWithTitleChance(
+  const rows = getStandingsWithTitleChance(
     driverStandings,
     raceSchedule,
     lastRound,
-  );
-  const shortList = fullStandings.slice(0, 3);
+  ).map((standing) => {
+    const id = standing.Driver.driverId;
+    const previous = previousPositions?.get(id);
+    return {
+      id,
+      position: standing.position,
+      delta: previous === undefined ? undefined : previous - standing.position,
+      name: (
+        <>
+          {standing.Driver.givenName}{" "}
+          <strong className={css({ fontWeight: "bold" })}>
+            {standing.Driver.familyName}
+          </strong>
+        </>
+      ),
+      accent: getTeamColor(standing.Constructors.at(-1)),
+      points: standing.points,
+      titleChance: standing.titleChance,
+    };
+  });
 
   return (
-    <StandingsContainer>
-      <StandingsHeader onClick={() => setExpanded((prevState) => !prevState)}>
-        <div style={{ display: "flex" }}>
-          <div
-            className={css({
-              flex: "4.4rem 0 0",
-            })}
-          >
-            <img
-              src={helmetSrc}
-              alt=""
-              className={css({
-                transform: "translate(-1.2rem)",
-              })}
-            />
-          </div>
-
-          <div className="summary-container">
-            <h2>Drivers</h2>
-            {!expanded && (
-              <ShortList>
-                {shortList.map((standing) => (
-                  <DriverPill
-                    key={standing.Driver.driverId}
-                    driverCode={standing.Driver.code}
-                    position={standing.position}
-                  />
-                ))}
-              </ShortList>
-            )}
-          </div>
-        </div>
-
-        <Chevron expanded={expanded} />
-      </StandingsHeader>
-
-      {expanded && (
-        <ResultsTable>
-          <thead>
-            <tr>
-              <th />
-              <th>P</th>
-              <th>Driver</th>
-              <th>Points</th>
-              <th>Wins</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {fullStandings.map((standing) => (
-              <tr key={standing.Driver.driverId}>
-                <td>
-                  <TitleTrophy standing={standing} />
-                </td>
-                <td>{standing.positionText}</td>
-                <td>
-                  {standing.Driver.givenName} {standing.Driver.familyName}
-                </td>
-                <td>{standing.points}</td>
-                <td>{standing.wins > 0 && standing.wins}</td>
-              </tr>
-            ))}
-          </tbody>
-        </ResultsTable>
-      )}
-    </StandingsContainer>
+    <StandingsTower
+      title="Drivers"
+      noun="drivers"
+      nameHeader="Driver"
+      rows={rows}
+    />
   );
 }

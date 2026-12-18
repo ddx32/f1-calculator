@@ -3,8 +3,8 @@
  * rendering tests run the real fetch → Zod → transform → store pipeline.
  *
  * Calendar: R1 GP, R2 Sprint + GP, R3 GP, R4 GP (4 Grands Prix, 1 Sprint).
- * Teams: Mercedes and Ferrari (have colors + logos) and Cadillac (no
- * entry in CONSTRUCTOR_DATA, so it exercises the missing-metadata paths).
+ * Teams: Mercedes and Ferrari (colour + logo) and Cadillac (colour, no
+ * logo).
  */
 import type {
   IConstructorStandings,
@@ -320,8 +320,7 @@ export const scenarios = {
     schedule,
   },
 
-  /** All four rounds done and published. Cadillac's driver is champion
-   * here so the no-team-colour fallback is exercised. */
+  /** All four rounds done and published, with Cadillac's driver champion. */
   seasonComplete: {
     now: "2030-04-20T12:00:00Z",
     drivers: driverStandings(4, [

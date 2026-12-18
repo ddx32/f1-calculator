@@ -14,22 +14,42 @@ const NO_DATA = "There is no data available or the season has not started yet!";
 const loaded = () =>
   screen.findByRole("heading", { name: /standings/i }, { timeout: 3000 });
 
-const expandDrivers = async (user: ReturnType<typeof renderApp>["user"]) =>
-  user.click(screen.getByRole("heading", { name: "Drivers" }));
+/** The "Drivers" or "Constructors" standings card. */
+const towerCard = (title: "Drivers" | "Constructors") =>
+  screen.getByRole("heading", { name: title, level: 3 }).parentElement!;
 
-const expandConstructors = async (user: ReturnType<typeof renderApp>["user"]) =>
-  user.click(screen.getByRole("heading", { name: "Constructors" }));
-
-/** Driver table rows as [name, points] pairs, in displayed order. */
-function driverTable() {
-  const table = screen.getByRole("table");
-  return within(table)
+/** A standings tower's rows as [name, points] pairs, in displayed order. */
+function tower(title: "Drivers" | "Constructors") {
+  return within(towerCard(title))
     .getAllByRole("row")
     .slice(1)
     .map((row) => {
       const cells = within(row).getAllByRole("cell");
-      return [cells[2].textContent, cells[3].textContent];
+      return [cells[1].textContent, cells[2].textContent];
     });
+}
+
+const addNextRace = () => screen.getByRole("button", { name: /Add next race/ });
+
+/** The race-result rows dnd-kit makes sortable. */
+const resultRows = () =>
+  screen
+    .getAllByRole("button")
+    .filter((el) => el.getAttribute("aria-roledescription") === "sortable");
+
+/**
+ * jsdom has no layout; give each sortable row a distinct position so
+ * dnd-kit's keyboard sensor can find its neighbours.
+ */
+function mockRowLayout() {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const index = this.parentElement
+        ? Array.from(this.parentElement.children).indexOf(this)
+        : 0;
+      return DOMRect.fromRect({ x: 0, y: index * 40, width: 300, height: 36 });
+    },
+  );
 }
 
 describe("loading and empty states", () => {
@@ -45,7 +65,7 @@ describe("loading and empty states", () => {
     renderApp(scenarios.preSeason);
 
     expect(await screen.findByText(NO_DATA)).toBeTruthy();
-    expect(screen.queryByText("Add next race results")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add next race/ })).toBeNull();
   });
 
   test("API error shows a retryable error, and retrying loads the standings", async () => {
@@ -64,9 +84,7 @@ describe("loading and empty states", () => {
 
     await loaded();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(
-      screen.getByText("Last Round: 2030 Bahrain Grand Prix"),
-    ).toBeTruthy();
+    expect(screen.getByText("After the 2030 Bahrain Grand Prix")).toBeTruthy();
   });
 
   test("malformed API response fails validation and shows the error", async () => {
@@ -92,7 +110,7 @@ describe("off-season", () => {
     ).toBeTruthy();
     expect(screen.getByText(/See you in 2031!/)).toBeTruthy();
     expect(
-      screen.getByText("Final Round: 2030 Abu Dhabi Grand Prix"),
+      screen.getByText("After the 2030 Abu Dhabi Grand Prix"),
     ).toBeTruthy();
 
     const apiUrls = fetchMock.mock.calls
@@ -103,7 +121,7 @@ describe("off-season", () => {
   });
 });
 
-test("fetches each endpoint once, even though StrictMode mounts twice", async () => {
+test("fetches each API endpoint once on load, even though StrictMode mounts twice", async () => {
   const { fetchMock } = renderApp(scenarios.afterRound1);
   await loaded();
 
@@ -112,53 +130,57 @@ test("fetches each endpoint once, even though StrictMode mounts twice", async ()
     "/api/2030/constructorstandings/",
     "/api/2030/driverstandings/",
     "/api/2030/races/",
-    expect.stringMatching(/\/changelog\.md$/),
   ]);
 });
 
 describe("mid-season", () => {
-  test("after round 1: next event is the sprint, standings show the top 3", async () => {
+  test("after round 1: next event is the sprint, both standings towers render", async () => {
     renderApp(scenarios.afterRound1);
     await loaded();
 
     expect(
-      screen.getByRole("heading", { name: /Upcoming Races/ }),
+      screen.getByRole("heading", { name: "Upcoming races" }),
     ).toBeTruthy();
+    expect(screen.getByText("3 Grands Prix and 1 Sprint to go")).toBeTruthy();
     expect(
-      screen.getByText("2030 Emilia Romagna Grand Prix (Sprint)"),
+      within(addNextRace()).getByText(
+        "2030 Emilia Romagna Grand Prix (Sprint)",
+      ),
     ).toBeTruthy();
+
     expect(
-      screen.getByRole("heading", { name: /Calculated standings/ }),
+      screen.getByRole("heading", { name: "Standings", level: 2 }),
     ).toBeTruthy();
-    expect(
-      screen.getByText("Last Round: 2030 Bahrain Grand Prix"),
-    ).toBeTruthy();
+    expect(screen.getByText("After the 2030 Bahrain Grand Prix")).toBeTruthy();
 
-    // Driver pills: top three codes, in order.
-    const codes = ["RUS", "LEC", "ANT"].map((code) => screen.getByText(code));
-    expect(codes).toHaveLength(3);
-    expect(screen.queryByText("BOT")).toBeNull();
-
-    // Constructor pills: teams with metadata render their logo; Cadillac
-    // has no metadata, so its pill is skipped.
-    expect(screen.getByAltText("Mercedes")).toBeTruthy();
-    expect(screen.getByAltText("Ferrari")).toBeTruthy();
-    expect(screen.queryByAltText("Cadillac F1 Team")).toBeNull();
-  });
-
-  test("after round 1: everyone is still in the title fight", async () => {
-    const { user } = renderApp(scenarios.afterRound1);
-    await loaded();
-    await expandDrivers(user);
-
-    expect(driverTable()).toEqual([
+    expect(tower("Drivers")).toEqual([
       ["George Russell", "25"],
       ["Charles Leclerc", "18"],
       ["Andrea Kimi Antonelli", "15"],
       ["Valtteri Bottas", "12"],
     ]);
+    expect(tower("Constructors")).toEqual([
+      ["Mercedes", "40"],
+      ["Ferrari", "18"],
+      ["Cadillac F1 Team", "12"],
+    ]);
+
+    // Gaps to the leader.
+    const gaps = within(towerCard("Drivers"))
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell")[3].textContent);
+    expect(gaps).toEqual(["–", "−7", "−10", "−13"]);
+  });
+
+  test("after round 1: everyone is still in the title fight", async () => {
+    renderApp(scenarios.afterRound1);
+    await loaded();
+
     expect(
-      screen.getAllByTitle("Mathematically in the title fight"),
+      within(towerCard("Drivers")).getAllByTitle(
+        "Mathematically in the title fight",
+      ),
     ).toHaveLength(4);
   });
 
@@ -167,33 +189,31 @@ describe("mid-season", () => {
     await loaded();
 
     expect(
-      screen.getByText(
-        "Last Round: 2030 Emilia Romagna Grand Prix (Sprint race)",
-      ),
+      screen.getByText("After the 2030 Emilia Romagna Grand Prix (Sprint)"),
     ).toBeTruthy();
-    expect(screen.getByText("2030 Emilia Romagna Grand Prix")).toBeTruthy();
+    expect(
+      within(addNextRace()).getByText("2030 Emilia Romagna Grand Prix"),
+    ).toBeTruthy();
   });
 
-  test("title decided: leader's trophy is secured, everyone else is out", async () => {
-    const { user } = renderApp(scenarios.titleDecided);
+  test("title decided: the leader's row is marked champion, everyone else is out", async () => {
+    renderApp(scenarios.titleDecided);
     await loaded();
 
-    await expandDrivers(user);
-    expect(
-      screen.getAllByTitle("Championship title already secured"),
-    ).toHaveLength(1);
-    expect(screen.queryByTitle("Mathematically in the title fight")).toBeNull();
-    const securedRow = screen
-      .getByTitle("Championship title already secured")
-      .closest("tr")!;
-    expect(within(securedRow).getByText("George Russell")).toBeTruthy();
-
-    await expandDrivers(user);
-    await expandConstructors(user);
-    const constructorRow = screen
-      .getByTitle("Championship title already secured")
-      .closest("tr")!;
-    expect(within(constructorRow).getByText("Mercedes")).toBeTruthy();
+    for (const [title, leader] of [
+      ["Drivers", "George Russell"],
+      ["Constructors", "Mercedes"],
+    ] as const) {
+      const card = within(towerCard(title));
+      expect(
+        card.getAllByTitle("Championship title already secured"),
+      ).toHaveLength(1);
+      expect(card.queryByTitle("Mathematically in the title fight")).toBeNull();
+      const row = card
+        .getByTitle("Championship title already secured")
+        .closest("tr")!;
+      expect(within(row).getAllByRole("cell")[1].textContent).toBe(leader);
+    }
   });
 
   test("finale raced but not yet in standings: season is not over", async () => {
@@ -201,79 +221,82 @@ describe("mid-season", () => {
     await loaded();
 
     expect(
-      screen.queryByRole("heading", { name: /Season complete/ }),
+      screen.queryByRole("heading", { name: "Season complete" }),
     ).toBeNull();
+    expect(screen.getByText("After the 2030 Italian Grand Prix")).toBeTruthy();
     expect(
-      screen.getByText("Last Round: 2030 Italian Grand Prix"),
+      within(addNextRace()).getByText("2030 Abu Dhabi Grand Prix"),
     ).toBeTruthy();
-    expect(screen.getByText("2030 Abu Dhabi Grand Prix")).toBeTruthy();
   });
 });
 
 describe("simulating upcoming races", () => {
-  test("adding races updates standings; removing reverts them", async () => {
+  test("adding races projects the standings; removing reverts them", async () => {
     const { user } = renderApp(scenarios.afterRound1);
     await loaded();
 
     // Sprint: default order follows the standings, with sprint points.
-    await user.click(screen.getByText("Add next race results"));
+    await user.click(addNextRace());
+    expect(screen.getByText("Sprint")).toBeTruthy();
+    expect(screen.getByText(/Drag drivers into finishing order/)).toBeTruthy();
     expect(
-      screen.getByText("Emilia Romagna Grand Prix (Sprint race)"),
-    ).toBeTruthy();
-    expect(screen.getByText("S")).toBeTruthy();
-    expect(screen.getByText("Drag and drop to rearrange")).toBeTruthy();
-    expect(
-      ["+ 8", "+ 7", "+ 6", "+ 5"].map((p) => screen.getByText(p)),
+      ["+8", "+7", "+6", "+5"].map((p) => screen.getByText(p)),
     ).toHaveLength(4);
     expect(
-      screen.getByText(
-        "Last Round: 2030 Emilia Romagna Grand Prix (Sprint race)",
-      ),
+      screen.getByRole("heading", { name: "Projected standings" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("After the 2030 Emilia Romagna Grand Prix (Sprint)"),
     ).toBeTruthy();
 
     // Grand Prix: the newly added race is expanded, the sprint collapses.
-    await user.click(screen.getByText("Add next race results"));
-    expect(screen.getByText("#2")).toBeTruthy();
-    expect(screen.getByText("+ 25")).toBeTruthy();
+    await user.click(addNextRace());
+    expect(screen.getByText("R2")).toBeTruthy();
+    expect(screen.getByText("+25")).toBeTruthy();
     expect(
-      screen.getByText("Last Round: 2030 Emilia Romagna Grand Prix"),
+      screen.getByText("After the 2030 Emilia Romagna Grand Prix"),
     ).toBeTruthy();
-
-    await expandDrivers(user);
-    expect(driverTable()).toEqual([
+    expect(tower("Drivers")).toEqual([
       ["George Russell", "58"],
       ["Charles Leclerc", "43"],
       ["Andrea Kimi Antonelli", "36"],
       ["Valtteri Bottas", "29"],
     ]);
 
-    await user.click(screen.getByText("Remove last race results"));
-    expect(driverTable()).toEqual([
+    await user.click(screen.getByRole("button", { name: "Remove last race" }));
+    expect(tower("Drivers")).toEqual([
       ["George Russell", "33"],
       ["Charles Leclerc", "25"],
       ["Andrea Kimi Antonelli", "21"],
       ["Valtteri Bottas", "17"],
     ]);
 
-    await user.click(screen.getByText("Remove last race results"));
-    expect(screen.queryByText("Remove last race results")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Remove last race" }));
     expect(
-      screen.getByText("Last Round: 2030 Bahrain Grand Prix"),
+      screen.queryByRole("button", { name: "Remove last race" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Standings", level: 2 }),
     ).toBeTruthy();
   });
 
-  test("collapsing a race shows its podium pills", async () => {
+  test("collapsing a race shows its podium", async () => {
     const { user } = renderApp(scenarios.afterRound1);
     await loaded();
 
-    await user.click(screen.getByText("Add next race results"));
-    expect(screen.queryByText("RUS")).toBeTruthy(); // standings pill only
+    await user.click(addNextRace());
+    const raceToggle = screen.getByRole("button", {
+      name: /Emilia Romagna Grand Prix/,
+      expanded: true,
+    });
+    expect(screen.queryByText("RUS")).toBeNull();
 
-    await user.click(
-      screen.getByText("Emilia Romagna Grand Prix (Sprint race)"),
+    await user.click(raceToggle);
+    expect(raceToggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText(/Drag drivers into finishing order/)).toBeNull();
+    expect(["RUS", "LEC", "ANT"].map((c) => screen.getByText(c))).toHaveLength(
+      3,
     );
-    expect(screen.queryByText("Drag and drop to rearrange")).toBeNull();
-    expect(screen.getAllByText("RUS")).toHaveLength(2); // race + standings
   });
 
   test("the add button disappears once every remaining race is simulated", async () => {
@@ -282,55 +305,70 @@ describe("simulating upcoming races", () => {
 
     // Sprint, R2 GP, R3, R4.
     for (let i = 0; i < 4; i++) {
-      await user.click(screen.getByText("Add next race results"));
+      await user.click(addNextRace());
     }
 
-    expect(screen.queryByText("Add next race results")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add next race/ })).toBeNull();
     expect(
-      screen.getByText("Last Round: 2030 Abu Dhabi Grand Prix"),
+      screen.getByText("After the 2030 Abu Dhabi Grand Prix"),
     ).toBeTruthy();
     // A simulated finish is not the real end of the season.
     expect(
-      screen.queryByRole("heading", { name: /Season complete/ }),
+      screen.queryByRole("heading", { name: "Season complete" }),
     ).toBeNull();
     expect(
-      screen.getByRole("heading", { name: /Calculated standings/ }),
+      screen.getByRole("heading", { name: "Projected standings" }),
     ).toBeTruthy();
   });
 
   test("results can be reordered with the keyboard", async () => {
-    // jsdom has no layout; give each sortable row a distinct position so
-    // dnd-kit's keyboard sensor can find the next row.
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      function (this: HTMLElement) {
-        const index = this.parentElement
-          ? Array.from(this.parentElement.children).indexOf(this)
-          : 0;
-        return DOMRect.fromRect({
-          x: 0,
-          y: index * 40,
-          width: 300,
-          height: 36,
-        });
-      },
-    );
+    mockRowLayout();
     const { user } = renderApp(scenarios.afterRound1);
     await loaded();
-    await user.click(screen.getByText("Add next race results"));
+    await user.click(addNextRace());
 
-    const rows = () =>
-      screen
-        .getAllByRole("button")
-        .filter((el) => el.getAttribute("aria-roledescription") === "sortable");
-    expect(rows()[0].textContent).toContain("George Russell");
+    expect(resultRows()[0].textContent).toContain("George Russell");
 
-    rows()[0].focus();
+    resultRows()[0].focus();
     await user.keyboard("[Space]");
     await user.keyboard("[ArrowDown]");
     await user.keyboard("[Space]");
 
-    expect(rows()[0].textContent).toContain("Charles Leclerc");
-    expect(rows()[1].textContent).toContain("George Russell");
+    expect(resultRows()[0].textContent).toContain("Charles Leclerc");
+    expect(resultRows()[1].textContent).toContain("George Russell");
+  });
+
+  test("projected standings show places gained and lost", async () => {
+    mockRowLayout();
+    const { user } = renderApp(scenarios.afterSprint);
+    await loaded();
+    await user.click(addNextRace()); // R2 Grand Prix
+
+    // Move Bottas from 4th to the win.
+    const bottas = resultRows()[3];
+    expect(bottas.textContent).toContain("Valtteri Bottas");
+    bottas.focus();
+    await user.keyboard("[Space]");
+    await user.keyboard("[ArrowUp][ArrowUp][ArrowUp]");
+    await user.keyboard("[Space]");
+
+    expect(tower("Drivers")).toEqual([
+      ["George Russell", "51"],
+      ["Valtteri Bottas", "42"],
+      ["Charles Leclerc", "40"],
+      ["Andrea Kimi Antonelli", "33"],
+    ]);
+    const drivers = within(towerCard("Drivers"));
+    expect(drivers.getByLabelText("Up 2").closest("tr")!.textContent).toContain(
+      "Bottas",
+    );
+    expect(drivers.getAllByLabelText("Down 1")).toHaveLength(2);
+
+    // Cadillac passes Ferrari in the constructors' standings.
+    const constructors = within(towerCard("Constructors"));
+    expect(
+      constructors.getByLabelText("Up 1").closest("tr")!.textContent,
+    ).toContain("Cadillac");
   });
 });
 
@@ -340,7 +378,7 @@ describe("season complete", () => {
     await loaded();
 
     expect(
-      screen.getByRole("heading", { name: /Season complete/ }),
+      screen.getByRole("heading", { name: "Season complete" }),
     ).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: "That's a wrap on 2030" }),
@@ -356,8 +394,8 @@ describe("season complete", () => {
       within(driverChampion).getByText("Cadillac F1 Team · 3 wins"),
     ).toBeTruthy();
     expect(within(driverChampion).getByText("95")).toBeTruthy();
-    // Cadillac has no team colour, so the accent falls back to gold.
-    expect(driverChampion.style.borderLeftColor).toBe("rgb(225, 165, 0)");
+    // Cadillac's team colour, #8D9196.
+    expect(driverChampion.style.borderLeftColor).toBe("rgb(141, 145, 150)");
 
     const constructorChampion = screen.getByText(
       "Constructors' champion",
@@ -367,47 +405,74 @@ describe("season complete", () => {
     expect(within(constructorChampion).getByText("130")).toBeTruthy();
 
     expect(screen.getByText(/See you in 2031!/)).toBeTruthy();
-    expect(screen.queryByText("Add next race results")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add next race/ })).toBeNull();
 
     expect(
-      screen.getByRole("heading", { name: /Final standings/ }),
+      screen.getByRole("heading", { name: "Final standings" }),
     ).toBeTruthy();
     expect(
-      screen.getByText("Final Round: 2030 Abu Dhabi Grand Prix"),
+      screen.getByText("After the 2030 Abu Dhabi Grand Prix"),
     ).toBeTruthy();
+  });
+
+  test("without sprints, and with the champion's team colour", async () => {
+    renderApp(seasonCompleteNoSprints);
+    await loaded();
+
+    expect(screen.getByText("4 Grands Prix in the books.")).toBeTruthy();
+    const driverChampion = screen
+      .getByText("George Russell")
+      .closest<HTMLElement>("[style]")!;
+    expect(within(driverChampion).getByText("Mercedes · 3 wins")).toBeTruthy();
+    // Mercedes primaryColor #00827D.
+    expect(driverChampion.style.borderLeftColor).toBe("rgb(0, 130, 125)");
   });
 });
 
-test("season complete without sprints uses the champion's team colour", async () => {
-  renderApp(seasonCompleteNoSprints);
-  await loaded();
+describe("what's new", () => {
+  test("loads the changelog when opened, once", async () => {
+    const { user, fetchMock } = renderApp(scenarios.afterRound1);
+    await loaded();
+    const changelogCalls = () =>
+      fetchMock.mock.calls.filter(([url]) =>
+        String(url).endsWith("/changelog.md"),
+      ).length;
+    expect(changelogCalls()).toBe(0);
 
-  expect(screen.getByText("4 Grands Prix in the books.")).toBeTruthy();
-  const driverChampion = screen
-    .getByText("George Russell")
-    .closest<HTMLElement>("[style]")!;
-  expect(within(driverChampion).getByText("Mercedes · 3 wins")).toBeTruthy();
-  // Mercedes primaryColor #00827D.
-  expect(driverChampion.style.borderLeftColor).toBe("rgb(0, 130, 125)");
-});
-
-describe("changelog", () => {
-  test("renders the changelog markdown", async () => {
-    renderApp(scenarios.afterRound1);
-
+    await user.click(screen.getByRole("button", { name: "What's new" }));
+    const dialog = screen.getByRole("dialog", { name: "What's new" });
     expect(
-      await screen.findByRole("heading", { name: "Changelog" }),
+      await within(dialog).findByRole("heading", { name: "2030-01-01" }),
     ).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "2030-01-01" })).toBeTruthy();
-    expect(screen.getByText("Added a test changelog entry.")).toBeTruthy();
+    expect(
+      within(dialog).getByText("Added a test changelog entry."),
+    ).toBeTruthy();
+
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: "What's new" }));
+    expect(changelogCalls()).toBe(1);
   });
 
-  test("hides the changelog when it fails to load", async () => {
-    renderApp(scenarios.afterRound1, {
-      changelog: () => Promise.reject(new Error("offline")),
+  test("explains a failed load and retries on the next open", async () => {
+    let failing = true;
+    const { user } = renderApp(scenarios.afterRound1, {
+      changelog: () =>
+        failing
+          ? Promise.reject(new Error("offline"))
+          : new Response("### Back online"),
     });
     await loaded();
 
-    expect(screen.queryByRole("heading", { name: "Changelog" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "What's new" }));
+    expect(
+      await screen.findByText(/The list of changes didn't load/),
+    ).toBeTruthy();
+
+    failing = false;
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: "What's new" }));
+    expect(
+      await screen.findByRole("heading", { name: "Back online" }),
+    ).toBeTruthy();
   });
 });

@@ -1,6 +1,9 @@
 import { Dispatch, SetStateAction, useState } from "react";
 
-import { getRemainingEventList } from "../../common/getRemainingEvents";
+import {
+  getRemainingEventCount,
+  getRemainingEventList,
+} from "../../common/getRemainingEvents";
 import {
   DriverStanding,
   RaceEvent,
@@ -41,6 +44,18 @@ export function UpcomingRaceResultList({
       upcomingRaceEvent.eventType === RaceType.SPRINT_RACE ? " (Sprint)" : ""
     }`;
   };
+
+  const { grandsPrixRemaining, sprintsRemaining } = getRemainingEventCount(
+    raceSchedule,
+    lastRound,
+  );
+  const remaining = [
+    `${grandsPrixRemaining} ${grandsPrixRemaining === 1 ? "Grand Prix" : "Grands Prix"}`,
+    sprintsRemaining > 0 &&
+      `${sprintsRemaining} ${sprintsRemaining === 1 ? "Sprint" : "Sprints"}`,
+  ]
+    .filter(Boolean)
+    .join(" and ");
 
   const getRaceResult = (raceEvent: RaceEvent): UpcomingRaceResult => {
     return {
@@ -84,7 +99,9 @@ export function UpcomingRaceResultList({
 
   return (
     <section>
-      <SectionHeader active={true}>Upcoming Races:</SectionHeader>
+      <SectionHeader detail={`${remaining} to go`}>
+        Upcoming races
+      </SectionHeader>
       {upcomingRaceResultList.length > 0 &&
         upcomingRaceResultList.map((raceResult, index) => (
           <UpcomingRaceResultComponent

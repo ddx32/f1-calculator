@@ -1,102 +1,69 @@
-import { useState } from "react";
-
 import { css } from "../../../styled-system/css";
-import { getStandingsWithTitleChance } from "../../services/getTitleChance";
-import formulaCarSrc from "../../svg/formula_car.svg";
-import { RaceEvent } from "../../types/entities";
-import { ConstructorStanding } from "../../types/entities";
-import { Chevron } from "../common/Chevron";
-import { ConstructorPill } from "./ConstructorPill";
 import {
-  ResultsTable,
-  ShortList,
-  StandingsContainer,
-  StandingsHeader,
-} from "./StandingsSection";
-import { TitleTrophy } from "./TitleTrophy";
+  getConstructorMeta,
+  getTeamColor,
+} from "../../constants/constructorsData";
+import { getStandingsWithTitleChance } from "../../services/getTitleChance";
+import { ConstructorStanding, RaceEvent } from "../../types/entities";
+import { StandingsTower } from "./StandingsTower";
 
 type Props = {
   constructorStandings: ConstructorStanding[];
   raceSchedule: RaceEvent[];
   lastRound: RaceEvent;
+  /** Real positions by constructorId, to show movement. */
+  previousPositions?: Map<string, number>;
 };
 
 export function ConstructorStandings({
   constructorStandings,
   raceSchedule,
   lastRound,
+  previousPositions,
 }: Props) {
-  const [expanded, setExpanded] = useState(false);
-  const fullStandings = getStandingsWithTitleChance(
+  const rows = getStandingsWithTitleChance(
     constructorStandings,
     raceSchedule,
     lastRound,
-  );
-  const shortList = fullStandings.slice(0, 3);
+  ).map((standing) => {
+    const id = standing.Constructor.constructorId;
+    const previous = previousPositions?.get(id);
+    const icon = getConstructorMeta(standing.Constructor)?.icon;
+    return {
+      id,
+      position: standing.position,
+      delta: previous === undefined ? undefined : previous - standing.position,
+      name: (
+        <span
+          className={css({
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            verticalAlign: "middle",
+          })}
+        >
+          {icon && (
+            <img
+              src={icon}
+              alt=""
+              className={css({ height: "1.1rem", width: "1.6rem" })}
+            />
+          )}
+          <strong>{standing.Constructor.name}</strong>
+        </span>
+      ),
+      accent: getTeamColor(standing.Constructor),
+      points: standing.points,
+      titleChance: standing.titleChance,
+    };
+  });
 
   return (
-    <StandingsContainer>
-      <StandingsHeader onClick={() => setExpanded((prevState) => !prevState)}>
-        <div style={{ display: "flex" }}>
-          <div
-            className={css({
-              flex: "4.4rem 0 0",
-            })}
-          >
-            <img
-              src={formulaCarSrc}
-              alt=""
-              className={css({
-                height: "4.4rem",
-                transform: "translate(0.6rem) scale(1.3) rotate(36deg)",
-              })}
-            />
-          </div>
-          <div className="summary-container">
-            <h2>Constructors</h2>
-            {!expanded && (
-              <ShortList>
-                {shortList.map((standing) => (
-                  <ConstructorPill
-                    key={standing.Constructor.constructorId}
-                    constructorStanding={standing}
-                  ></ConstructorPill>
-                ))}
-              </ShortList>
-            )}
-          </div>
-        </div>
-
-        <Chevron expanded={expanded} />
-      </StandingsHeader>
-
-      {expanded && (
-        <ResultsTable>
-          <thead>
-            <tr>
-              <th />
-              <th>P</th>
-              <th>Constructor</th>
-              <th>Points</th>
-              <th>Wins</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {fullStandings.map((standing) => (
-              <tr key={standing.Constructor.constructorId}>
-                <td>
-                  <TitleTrophy standing={standing} />
-                </td>
-                <td>{standing.position}</td>
-                <td>{standing.Constructor.name}</td>
-                <td>{standing.points}</td>
-                <td>{standing.wins > 0 && standing.wins}</td>
-              </tr>
-            ))}
-          </tbody>
-        </ResultsTable>
-      )}
-    </StandingsContainer>
+    <StandingsTower
+      title="Constructors"
+      noun="teams"
+      nameHeader="Team"
+      rows={rows}
+    />
   );
 }

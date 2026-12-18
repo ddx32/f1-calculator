@@ -31,7 +31,8 @@ interface F1Store {
   constructorStandings: StandingsList | undefined;
   raceSchedule: RaceTable | undefined;
   eventSchedule: RaceEvent[];
-  changelog: string | undefined;
+  /** undefined: not requested; "": loading; null: failed. */
+  changelog: string | null | undefined;
   isLoading: boolean;
   isError: boolean;
   fetchAll: () => Promise<void>;
@@ -84,16 +85,17 @@ export const useStore = create<F1Store>((set, get) => ({
   },
 
   fetchChangelog: async () => {
-    // "" marks the request as started, so a second mount doesn't refetch.
-    if (get().changelog !== undefined) return;
+    // Skip while loading ("") or loaded; retry after a failure (null).
+    if (typeof get().changelog === "string") return;
     set({ changelog: "" });
 
     try {
       const response = await fetch("/changelog.md");
+      if (!response.ok) throw new Error(`${response.status} changelog`);
       const text = await response.text();
       set({ changelog: text });
     } catch {
-      // Changelog is non-critical, silently fail
+      set({ changelog: null });
     }
   },
 }));

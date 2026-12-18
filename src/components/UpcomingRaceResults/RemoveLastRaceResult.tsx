@@ -1,31 +1,28 @@
 import React from "react";
 
 import { css } from "../../../styled-system/css";
-import minusButtonSrc from "../../svg/minus-button.svg";
 
 export function RemoveLastRaceResult({
   onClick,
 }: {
-  onClick: React.MouseEventHandler<HTMLElement>;
+  onClick: React.MouseEventHandler<HTMLButtonElement>;
 }) {
   return (
-    <div
-      className={css({
-        backgroundColor: "darkGray",
-        display: "flex",
-        padding: "0.8rem",
-        gap: "0.8rem",
-        alignContent: "center",
-        cursor: "pointer",
-
-        "& > img": {
-          width: "1.7rem",
-        },
-      })}
+    <button
+      type="button"
       onClick={onClick}
+      className={css({
+        marginTop: "0.5rem",
+        padding: "0.4rem 0",
+        backgroundColor: "transparent",
+        border: "none",
+        color: "thinGray",
+        textDecoration: "underline",
+        textUnderlineOffset: "0.2em",
+        _hover: { color: "white" },
+      })}
     >
-      <img src={minusButtonSrc} alt="" />
-      <strong>Remove last race results</strong>
-    </div>
+      Remove last race
+    </button>
   );
 }
