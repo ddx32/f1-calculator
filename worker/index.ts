@@ -1,7 +1,12 @@
+import { handleAccount, isAccountPath } from "./account";
+
 // Only /api/* reaches the Worker (see run_worker_first); everything else is a static asset.
 export default {
   async fetch(request, env) {
-    const path = new URL(request.url).pathname.replace(/^\/api\/?/, "");
+    const { pathname } = new URL(request.url);
+    if (isAccountPath(pathname)) return handleAccount(request, env);
+
+    const path = pathname.replace(/^\/api\/?/, "");
 
     let response = await fetch(`${env.API_URL}${path}`, {
       cf: {

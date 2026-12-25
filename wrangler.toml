@@ -9,3 +9,14 @@ run_worker_first = ["/api", "/api/*"]
 
 [vars]
 API_URL = "https://api.jolpi.ca/ergast/f1/"
+
+[secrets]
+required = ["RESEND_API_KEY"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "race-calculator"
+database_id = "f08d3e3a-557b-45aa-8021-c14856a62bbf"
+
+[observability]
+enabled = true

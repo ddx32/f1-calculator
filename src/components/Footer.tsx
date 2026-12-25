@@ -49,6 +49,9 @@ export function Footer() {
           jolpica-f1 API
         </a>
       </span>
+      <a className={link} href="/privacy.html">
+        Privacy
+      </a>
     </footer>
   );
 }

@@ -1,4 +1,5 @@
 import { css } from "../../../styled-system/css";
+import { Account } from "./Account";
 import { SeasonStrip } from "./SeasonStrip";
 import { WhatsNew } from "./WhatsNew";
 
@@ -46,7 +47,17 @@ export function Masthead() {
               title.
             </p>
           </div>
-          <WhatsNew />
+          <div
+            className={css({
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "flex-end",
+              gap: "0.5rem",
+            })}
+          >
+            <WhatsNew />
+            <Account />
+          </div>
         </div>
         <SeasonStrip />
       </div>

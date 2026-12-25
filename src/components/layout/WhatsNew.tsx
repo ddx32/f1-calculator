@@ -3,6 +3,8 @@ import Markdown from "react-markdown";
 
 import { css } from "../../../styled-system/css";
 import { useStore } from "../../store";
+import { Dialog } from "../common/Dialog";
+import { MastheadButton } from "./MastheadButton";
 
 export function WhatsNew() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -16,72 +18,11 @@ export function WhatsNew() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={open}
-        className={css({
-          flexShrink: 0,
-          padding: "0.4rem 0.8rem",
-          backgroundColor: "transparent",
-          border: "1px solid token(colors.lightGray)",
-          color: "thinGray",
-          fontSize: "0.9rem",
-          _hover: { color: "white", borderColor: "thinGray" },
-        })}
-      >
-        What&apos;s new
-      </button>
+      <MastheadButton onClick={open}>What&apos;s new</MastheadButton>
 
-      <dialog
-        ref={dialog}
-        aria-labelledby="whats-new-title"
-        className={css({
-          width: "min(40rem, calc(100% - 2rem))",
-          maxHeight: "min(40rem, calc(100% - 2rem))",
-          margin: "auto",
-          padding: 0,
-          border: "none",
-          backgroundColor: "darkGray",
-          color: "white",
-          _backdrop: { backgroundColor: "rgba(0, 0, 0, 0.7)" },
-        })}
-      >
+      <Dialog ref={dialog} title="What's new">
         <div
           className={css({
-            position: "sticky",
-            top: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "1rem",
-            backgroundColor: "darkGray",
-            borderBottom: "1px solid token(colors.lightGray)",
-          })}
-        >
-          <h2
-            id="whats-new-title"
-            className={css({ fontSize: "1.25rem", fontWeight: "bold" })}
-          >
-            What&apos;s new
-          </h2>
-          <form method="dialog">
-            <button
-              type="submit"
-              className={css({
-                padding: "0.3rem 0.7rem",
-                backgroundColor: "midGray",
-                border: "none",
-                _hover: { backgroundColor: "lightGray" },
-              })}
-            >
-              Close
-            </button>
-          </form>
-        </div>
-
-        <div
-          className={css({
-            padding: "1rem",
             "& h3": {
               fontSize: "1.05rem",
               fontWeight: "bold",
@@ -104,7 +45,7 @@ export function WhatsNew() {
             </p>
           )}
         </div>
-      </dialog>
+      </Dialog>
     </>
   );
 }

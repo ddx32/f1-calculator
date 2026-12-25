@@ -1,11 +1,12 @@
 import { screen, within } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import {
   offSeason,
   scenarios,
   seasonCompleteNoSprints,
 } from "../fixtures/api/season2030";
+import { User } from "./api/account";
 import { renderApp } from "./test/renderApp";
 
 const NO_DATA = "There is no data available or the season has not started yet!";
@@ -125,7 +126,10 @@ test("fetches each API endpoint once on load, even though StrictMode mounts twic
   const { fetchMock } = renderApp(scenarios.afterRound1);
   await loaded();
 
-  const urls = fetchMock.mock.calls.map(([url]) => String(url)).sort();
+  const urls = fetchMock.mock.calls
+    .map(([url]) => String(url))
+    .filter((url) => url.startsWith("/api/2030/"))
+    .sort();
   expect(urls).toEqual([
     "/api/2030/constructorstandings/",
     "/api/2030/driverstandings/",
@@ -491,4 +495,115 @@ test("the header's season strip counts raced and simulated rounds", async () => 
 
   await user.click(screen.getByRole("button", { name: "Remove last race" }));
   expect(screen.getByText("Round 1 of 4, 1 simulated")).toBeTruthy();
+});
+
+describe("account", () => {
+  /** Just enough of the account API: one user, one valid link. */
+  function fakeAccounts(initial: User | null = null) {
+    let current = initial;
+    return (request: string, body: unknown) => {
+      const input = body as { token?: string; username?: string | null };
+      switch (request) {
+        case "POST /api/auth/verify":
+          if (input.token !== "a".repeat(64)) {
+            return Response.json({ error: "Expired." }, { status: 400 });
+          }
+          current = { email: "fan@example.com", username: null };
+          break;
+        case "PATCH /api/me":
+          if (input.username === "taken") {
+            return Response.json({ error: "Taken." }, { status: 409 });
+          }
+          current = { ...current!, username: input.username ?? null };
+          break;
+        case "POST /api/auth/logout":
+        case "DELETE /api/me":
+          current = null;
+      }
+      return Response.json({ user: current });
+    };
+  }
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  test("asks for an email address and says where the link went", async () => {
+    const { user } = renderApp(scenarios.afterRound1);
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.type(screen.getByLabelText("Email"), "fan@example.com");
+    await user.click(screen.getByRole("button", { name: "Email me a link" }));
+
+    expect(
+      await screen.findByText(/Check fan@example.com for a sign-in link/),
+    ).toBeTruthy();
+  });
+
+  test("an emailed link signs in only after a click, and leaves the URL", async () => {
+    window.history.replaceState(null, "", `/#signin=${"a".repeat(64)}`);
+    const { user, fetchMock } = renderApp(scenarios.afterRound1, {
+      account: fakeAccounts(),
+    });
+    const verifyCalls = () =>
+      fetchMock.mock.calls.filter(([url]) => url === "/api/auth/verify").length;
+
+    const confirm = await screen.findByRole("button", { name: "Continue" });
+    expect(window.location.hash).toBe("");
+    expect(verifyCalls()).toBe(0);
+
+    await user.click(confirm);
+    expect(
+      await screen.findByText("Signed in as fan@example.com"),
+    ).toBeTruthy();
+    expect(verifyCalls()).toBe(1);
+  });
+
+  test("an expired link explains itself and offers a new one", async () => {
+    window.history.replaceState(null, "", `/#signin=${"b".repeat(64)}`);
+    const { user } = renderApp(scenarios.afterRound1, {
+      account: fakeAccounts(),
+    });
+    await user.click(await screen.findByRole("button", { name: "Continue" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Expired.");
+
+    await user.click(
+      screen.getByRole("button", { name: "Request a new link" }),
+    );
+    expect(screen.getByLabelText("Email")).toBeTruthy();
+  });
+
+  test("sets a username, reports a taken one, and signs out", async () => {
+    const { user } = renderApp(scenarios.afterRound1, {
+      account: fakeAccounts({ email: "fan@example.com", username: null }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Account" }));
+    const username = screen.getByLabelText(/Username/);
+
+    await user.type(username, "taken");
+    await user.click(screen.getByRole("button", { name: "Save username" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Taken.");
+
+    await user.clear(username);
+    await user.type(username, "fan");
+    await user.click(screen.getByRole("button", { name: "Save username" }));
+    // The header button takes the new name.
+    expect(await screen.findByRole("button", { name: "fan" })).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByLabelText("Email")).toBeTruthy();
+  });
+
+  test("deleting the account takes a second click", async () => {
+    const { user, fetchMock } = renderApp(scenarios.afterRound1, {
+      account: fakeAccounts({ email: "fan@example.com", username: "fan" }),
+    });
+    await user.click(await screen.findByRole("button", { name: "fan" }));
+    await user.click(screen.getByRole("button", { name: "Delete account" }));
+    expect(
+      fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE"),
+    ).toBe(false);
+
+    await user.click(
+      screen.getByRole("button", { name: "Permanently delete my account" }),
+    );
+    expect(await screen.findByLabelText("Email")).toBeTruthy();
+  });
 });
