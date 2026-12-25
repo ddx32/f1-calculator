@@ -1,6 +1,7 @@
 import { SetStateAction } from "react";
 import { create } from "zustand";
 
+import { fetchUser, User } from "./api/account";
 import { fetchApi } from "./api/api";
 import {
   getEventsSchedule,
@@ -44,10 +45,13 @@ interface F1Store {
   ) => void;
   /** undefined: not requested; "": loading; null: failed. */
   changelog: string | null | undefined;
+  /** undefined: not known yet; null: signed out. */
+  user: User | null | undefined;
   isLoading: boolean;
   isError: boolean;
   fetchAll: () => Promise<void>;
   fetchChangelog: () => Promise<void>;
+  fetchUser: () => Promise<void>;
 }
 
 export const useStore = create<F1Store>((set, get) => ({
@@ -64,6 +68,7 @@ export const useStore = create<F1Store>((set, get) => ({
           : update,
     })),
   changelog: undefined,
+  user: undefined,
   isLoading: false,
   isError: false,
 
@@ -115,6 +120,15 @@ export const useStore = create<F1Store>((set, get) => ({
       set({ changelog: text });
     } catch {
       set({ changelog: null });
+    }
+  },
+
+  fetchUser: async () => {
+    try {
+      set({ user: await fetchUser() });
+    } catch {
+      // The calculator works without an account, so treat it as signed out.
+      set({ user: null });
     }
   },
 }));

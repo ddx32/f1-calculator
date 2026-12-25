@@ -31,7 +31,7 @@ Live at <https://f1calculator.com/>. Data comes from the [Jolpica F1 API](https:
 | Styling         | [Panda CSS 2](https://panda-css.com/) (build-time CSS-in-JS with design tokens)                        |
 | State           | [Zustand 5](https://zustand.docs.pmnd.rs/)                                                             |
 | Data validation | [Zod 4](https://zod.dev/) schemas for every API response                                               |
-| Build           | [Vite 8](https://vite.dev/) with the SWC React plugin, [TypeScript 7](https://www.typescriptlang.org/) |
+| Build           | [Vite 8](https://vite.dev/) with the React plugin, [TypeScript 7](https://www.typescriptlang.org/)     |
 | Lint and format | [oxlint](https://oxc.rs/docs/guide/usage/linter) and [Prettier](https://prettier.io/)                  |
 | Tests           | [Vitest 5](https://vitest.dev/), [Testing Library](https://testing-library.com/), jsdom, V8 coverage   |
 | Hosting         | [Cloudflare Workers](https://workers.cloudflare.com/): static assets plus a caching API proxy          |
@@ -47,7 +47,18 @@ pnpm start     # dev server at http://localhost:5173
 ```
 
 In development, Vite proxies `/api` to the production site, so you get real data without running the Worker
-locally. To run the production setup locally, `pnpm build && pnpm wrangler dev`.
+locally.
+
+To work on accounts, run the Worker with a local database, and point Vite at it:
+
+```sh
+pnpm build                                        # wrangler dev needs build/ to exist
+pnpm wrangler d1 migrations apply DB --local
+pnpm wrangler dev                                 # in one terminal
+API_PROXY=http://localhost:8787 pnpm start        # in another
+```
+
+Without a `RESEND_API_KEY`, the local Worker prints sign-in links to its terminal instead of emailing them.
 
 ### Scripts
 
@@ -80,10 +91,17 @@ The browser never calls Jolpica directly. `worker/index.ts` is a Cloudflare Work
 `/api/*` to the URL in `API_URL` (set in `wrangler.toml`). It caches responses at Cloudflare's edge for an hour and
 tells browsers to cache them for 25 minutes. This keeps traffic to the community-run API low.
 
+### Accounts
+
+`worker/account.ts` handles `/api/me` and `/api/auth/*`. Signing in is by emailed link only: the link works once, lasts
+15 minutes and creates the account on first use. Users, sessions and pending links live in a D1 database (schema in
+`migrations/`), which stores only hashes of tokens. [Resend](https://resend.com/) sends the emails.
+
 ### Project structure
 
 ```
-worker/               Cloudflare Worker: the API proxy
+worker/               Cloudflare Worker: the API proxy and accounts
+migrations/           D1 database schema
 fixtures/api/         Fake API responses for the tests (a 4-round 2030 season)
 public/               Static files: changelog, images
 src/
@@ -105,9 +123,18 @@ Unit tests sit next to the services they cover. Rendering tests in `src/App.test
 fixture data in `fixtures/api/season2030.ts`. The fixture has scenarios for each stage of a season: before the first
 race, after round 1, between a Sprint and its Grand Prix, title decided, season complete, off-season and API errors.
 The tests fake only the clock and `fetch`, so everything from validation to rendering runs for real.
+`worker/account.test.ts` calls the Worker directly, with a real in-memory D1 database.
 
 ## Deployment
 
 Cloudflare Workers Builds deploys the `main` branch: it runs `pnpm build`, then `wrangler deploy`. `wrangler.toml` serves
-`build/` as static assets and runs the Worker only for `/api/*`. Other branches are uploaded with `wrangler versions
-upload` and get a preview URL.
+`build/` as static assets and runs the Worker only for `/api/*`. Other branches are deployed with `wrangler
+preview` and get a preview URL.
+
+Wrangler doesn't apply database migrations on deploy. Run `pnpm wrangler d1 migrations apply DB --remote` before merging
+a change that adds one. Sending email needs a `RESEND_API_KEY` secret (`pnpm wrangler secret put RESEND_API_KEY`) and
+f1calculator.com verified in Resend.
+
+Branch previews have their own database, `race-calculator-preview`. Apply migrations to it with
+`pnpm wrangler d1 migrations apply DB --remote --preview`. They can't send sign-in emails, because the Resend key is only
+set for production.
