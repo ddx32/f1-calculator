@@ -3,7 +3,6 @@ import { SubmitEvent, useEffect, useRef, useState } from "react";
 import { css } from "../../../styled-system/css";
 import {
   deleteAccount,
-  requestSignInLink,
   setUsername,
   signOut,
   User,
@@ -11,117 +10,21 @@ import {
 } from "../../api/account";
 import { useStore } from "../../store";
 import { Dialog } from "../common/Dialog";
+import { button, hint, input, link, stack } from "../common/formStyles";
+import { SignInForm } from "../common/SignInForm";
+import { useAction } from "../common/useAction";
 import { MastheadButton } from "./MastheadButton";
-
-const stack = css({
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "flex-start",
-  gap: "0.75rem",
-});
-const hint = css({ color: "thinGray", fontSize: "0.9rem" });
-const link = css({ textDecoration: "underline" });
-const input = css({
-  display: "block",
-  width: "min(20rem, 100%)",
-  marginTop: "0.3rem",
-  padding: "0.5rem",
-  backgroundColor: "black",
-  border: "1px solid token(colors.lightGray)",
-  color: "white",
-});
-const button = css({
-  padding: "0.5rem 1rem",
-  backgroundColor: "midGray",
-  border: "1px solid token(colors.lightGray)",
-  _hover: { backgroundColor: "lightGray" },
-  _disabled: { opacity: 0.6 },
-});
-
-/** Runs one request at a time and keeps its error message. */
-function useAction() {
-  const [error, setError] = useState<string>();
-  const [isPending, setIsPending] = useState(false);
-
-  const run = async (
-    action: () => Promise<string | undefined>,
-    onSuccess: () => void | Promise<void>,
-  ) => {
-    setIsPending(true);
-    const message = await action();
-    setError(message);
-    if (message === undefined) await onSuccess();
-    setIsPending(false);
-  };
-
-  return {
-    run,
-    isPending,
-    errorMessage: error && <p role="alert">{error}</p>,
-  };
-}
-
-function SignInForm() {
-  const [email, setEmail] = useState("");
-  const [sentTo, setSentTo] = useState<string>();
-  const { run, isPending, errorMessage } = useAction();
-
-  if (sentTo) {
-    return (
-      <p role="status">
-        Check {sentTo} for a sign-in link. It works once and expires in 15
-        minutes.
-      </p>
-    );
-  }
-
-  const submit = (event: SubmitEvent) => {
-    event.preventDefault();
-    run(
-      () => requestSignInLink(email),
-      () => setSentTo(email),
-    );
-  };
-
-  return (
-    <form onSubmit={submit} className={stack}>
-      <p>
-        We&apos;ll email you a link that signs you in. There is no password, and
-        your first sign-in creates your account.
-      </p>
-      <label className={css({ width: "100%" })}>
-        Email
-        <input
-          className={input}
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-      </label>
-      {errorMessage}
-      <button type="submit" className={button} disabled={isPending}>
-        Email me a link
-      </button>
-      <p className={hint}>
-        See{" "}
-        <a className={link} href="/privacy.html">
-          what we store
-        </a>
-        .
-      </p>
-    </form>
-  );
-}
+import { SavedList } from "./SavedList";
 
 /** A click is needed so that email scanners opening the link don't use it up. */
 function ConfirmSignIn({
   token,
-  onDone,
+  onSignedIn,
+  onCancel,
 }: {
   token: string;
-  onDone: () => void;
+  onSignedIn: () => void;
+  onCancel: () => void;
 }) {
   const fetchUser = useStore((s) => s.fetchUser);
   const { run, isPending, errorMessage } = useAction();
@@ -131,7 +34,7 @@ function ConfirmSignIn({
       () => verifySignInLink(token),
       async () => {
         await fetchUser();
-        onDone();
+        onSignedIn();
       },
     );
 
@@ -147,7 +50,7 @@ function ConfirmSignIn({
       >
         Continue
       </button>
-      <button type="button" className={link} onClick={onDone}>
+      <button type="button" className={link} onClick={onCancel}>
         Request a new link
       </button>
     </div>
@@ -168,6 +71,7 @@ function AccountSettings({ user }: { user: User }) {
   return (
     <div className={stack}>
       <p>Signed in as {user.email}</p>
+      <SavedList />
       <form onSubmit={save} className={stack}>
         <label className={css({ width: "100%" })}>
           Username (optional)
@@ -212,7 +116,7 @@ function AccountSettings({ user }: { user: User }) {
               disabled={isPending}
               onClick={() => run(deleteAccount, fetchUser)}
             >
-              Permanently delete my account
+              Permanently delete my account and saves
             </button>
             <button
               type="button"
@@ -244,9 +148,20 @@ export function Account() {
     () => /^#signin=([0-9a-f]{64})$/.exec(window.location.hash)?.[1],
   );
 
+  const [usedLink, setUsedLink] = useState(false);
+  const standings = useStore((s) => s.driverStandings);
+  const restoreDraft = useStore((s) => s.restoreDraft);
+  const fetchSaves = useStore((s) => s.fetchSaves);
+
   useEffect(() => {
     fetchUser();
   }, [fetchUser]);
+
+  // Signing in to save a simulation ends in a new tab: bring it back there,
+  // once the season has loaded.
+  useEffect(() => {
+    if (usedLink && standings && restoreDraft()) dialog.current?.close();
+  }, [usedLink, standings, restoreDraft]);
 
   useEffect(() => {
     if (!token) return;
@@ -255,15 +170,28 @@ export function Account() {
     if (!dialog.current?.open) dialog.current?.showModal();
   }, [token]);
 
+  const open = () => {
+    if (user) fetchSaves();
+    dialog.current?.showModal();
+  };
+
   return (
     <>
-      <MastheadButton onClick={() => dialog.current?.showModal()}>
+      <MastheadButton onClick={open}>
         {user ? (user.username ?? "Account") : "Sign in"}
       </MastheadButton>
 
       <Dialog ref={dialog} title={user && !token ? "Your account" : "Sign in"}>
         {token ? (
-          <ConfirmSignIn token={token} onDone={() => setToken(undefined)} />
+          <ConfirmSignIn
+            token={token}
+            onSignedIn={() => {
+              setToken(undefined);
+              setUsedLink(true);
+              fetchSaves();
+            }}
+            onCancel={() => setToken(undefined)}
+          />
         ) : user ? (
           <AccountSettings key={user.email} user={user} />
         ) : (

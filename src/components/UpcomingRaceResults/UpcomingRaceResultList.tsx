@@ -13,6 +13,7 @@ import {
 import { SectionHeader } from "../common/SectionHeader";
 import { AddNextRaceResults } from "./AddNextRaceResults";
 import { RemoveLastRaceResult } from "./RemoveLastRaceResult";
+import { SaveSimulation } from "./SaveSimulation";
 import { UpcomingRaceResult as UpcomingRaceResultComponent } from "./UpcomingRaceResult";
 
 type Props = {
@@ -123,7 +124,10 @@ export function UpcomingRaceResultList({
       )}
 
       {upcomingRaceResultList.length > 0 && (
-        <RemoveLastRaceResult onClick={removeLastRace} />
+        <>
+          <RemoveLastRaceResult onClick={removeLastRace} />
+          <SaveSimulation />
+        </>
       )}
     </section>
   );

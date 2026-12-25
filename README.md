@@ -19,6 +19,8 @@ Live at <https://f1calculator.com/>. Data comes from the [Jolpica F1 API](https:
 - **Title chances.** An outlined trophy marks every driver and team that can still mathematically win; a gold one
   marks a title that is already decided.
 - **Season progress** in the header: one segment per round, showing what has been raced and what you've simulated.
+- **Save and share.** Sign in with an emailed link to save a simulation and get a public link to it. Saves are frozen:
+  they keep showing the prediction as it was made.
 - **End of season.** Once every race is run, the champions are shown alongside the final standings. Between New Year
   and the first race of a new season, last season's final standings are shown instead.
 - **What's new.** The changelog (`public/changelog.md`) is available from the header.
@@ -97,10 +99,16 @@ tells browsers to cache them for 25 minutes. This keeps traffic to the community
 15 minutes and creates the account on first use. Users, sessions and pending links live in a D1 database (schema in
 `migrations/`), which stores only hashes of tokens. [Resend](https://resend.com/) sends the emails.
 
+### Saved simulations
+
+`worker/saves.ts` handles `/api/saves`. A save is a snapshot: the real standings and calendar at that moment, plus the
+simulated finishing orders. `src/services/snapshot.ts` defines it for both the app and the Worker, which rejects
+snapshots that don't add up. The public page, `/s/<id>`, recomputes the projected standings from the snapshot.
+
 ### Project structure
 
 ```
-worker/               Cloudflare Worker: the API proxy and accounts
+worker/               Cloudflare Worker: the API proxy, accounts and saves
 migrations/           D1 database schema
 fixtures/api/         Fake API responses for the tests (a 4-round 2030 season)
 public/               Static files: changelog, images
@@ -108,6 +116,7 @@ src/
   api/                API client and response transforms
   common/             Date and calendar helpers
   components/
+    SharedSave/       Public page of a saved simulation
     layout/           Header, season strip, What's new dialog, how-it-works band
     Standings/        Timing tower for drivers and constructors
     UpcomingRaceResults/  Simulated races and the drag-and-drop result editor
@@ -123,7 +132,7 @@ Unit tests sit next to the services they cover. Rendering tests in `src/App.test
 fixture data in `fixtures/api/season2030.ts`. The fixture has scenarios for each stage of a season: before the first
 race, after round 1, between a Sprint and its Grand Prix, title decided, season complete, off-season and API errors.
 The tests fake only the clock and `fetch`, so everything from validation to rendering runs for real.
-`worker/account.test.ts` calls the Worker directly, with a real in-memory D1 database.
+The tests in `worker/` call the Worker directly, with a real in-memory D1 database.
 
 ## Deployment
 

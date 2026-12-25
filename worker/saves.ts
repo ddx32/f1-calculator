@@ -1,0 +1,104 @@
+import { z } from "zod";
+
+import { restoreSnapshot, SnapshotSchema } from "../src/services/snapshot";
+import { getUser, now, parseBody, reply, toHex } from "./account";
+
+const MAX_SAVES_PER_USER = 20;
+// A full season is around 50 KB.
+const MAX_BODY_BYTES = 150_000;
+
+const SaveRequest = z.object({
+  title: z.string().trim().min(1).max(80),
+  snapshot: SnapshotSchema.refine((snapshot) => {
+    try {
+      restoreSnapshot(snapshot);
+      return true;
+    } catch {
+      return false;
+    }
+  }),
+});
+
+async function createSave(request: Request, env: Env) {
+  const user = await getUser(request, env);
+  if (!user) return reply(401, { error: "Sign in to save." });
+
+  // The runtime holds the body to its declared length.
+  const length = Number(request.headers.get("Content-Length") ?? Infinity);
+  if (!(length <= MAX_BODY_BYTES)) {
+    return reply(413, { error: "This simulation is too large to save." });
+  }
+  const body = await parseBody(request, SaveRequest);
+  if (!body) return reply(400, { error: "This simulation can't be saved." });
+
+  const id = toHex(crypto.getRandomValues(new Uint8Array(16)));
+  // Counting inside the insert keeps parallel requests within the limit.
+  const { meta } = await env.DB.prepare(
+    `INSERT INTO saves (id, user_id, title, snapshot, created_at)
+     SELECT ?1, ?2, ?3, ?4, ?5
+     WHERE (SELECT COUNT(*) FROM saves WHERE user_id = ?2) < ?6`,
+  )
+    .bind(
+      id,
+      user.id,
+      body.title,
+      JSON.stringify(body.snapshot),
+      now(),
+      MAX_SAVES_PER_USER,
+    )
+    .run();
+  if (!meta.changes) {
+    return reply(409, {
+      error: `You can keep ${MAX_SAVES_PER_USER} simulations. Delete one from your account to save this.`,
+    });
+  }
+  return reply(201, { id });
+}
+
+async function listSaves(request: Request, env: Env) {
+  const user = await getUser(request, env);
+  if (!user) return reply(401, { error: "Sign in first." });
+  const { results } = await env.DB.prepare(
+    `SELECT id, title, created_at AS createdAt FROM saves
+     WHERE user_id = ? ORDER BY created_at DESC, rowid DESC`,
+  )
+    .bind(user.id)
+    .all();
+  return reply(200, { saves: results });
+}
+
+/** Public: anyone with the link can read a save. */
+async function readSave(env: Env, id: string) {
+  const save = await env.DB.prepare(
+    `SELECT saves.title, saves.snapshot, saves.created_at AS createdAt, users.username
+     FROM saves JOIN users ON users.id = saves.user_id WHERE saves.id = ?`,
+  )
+    .bind(id)
+    .first<{ snapshot: string }>();
+  if (!save) return reply(404, { error: "Not found." });
+  return reply(200, { ...save, snapshot: JSON.parse(save.snapshot) });
+}
+
+async function deleteSave(request: Request, env: Env, id: string) {
+  const user = await getUser(request, env);
+  if (!user) return reply(401, { error: "Sign in first." });
+  const { meta } = await env.DB.prepare(
+    "DELETE FROM saves WHERE id = ? AND user_id = ?",
+  )
+    .bind(id, user.id)
+    .run();
+  return meta.changes ? reply(200, {}) : reply(404, { error: "Not found." });
+}
+
+export const isSavesPath = (pathname: string) =>
+  pathname === "/api/saves" || pathname.startsWith("/api/saves/");
+
+export async function handleSaves(request: Request, env: Env) {
+  const id = new URL(request.url).pathname.slice("/api/saves/".length);
+
+  if (!id && request.method === "POST") return createSave(request, env);
+  if (!id && request.method === "GET") return listSaves(request, env);
+  if (id && request.method === "GET") return readSave(env, id);
+  if (id && request.method === "DELETE") return deleteSave(request, env, id);
+  return reply(405, { error: "Method not allowed." });
+}
