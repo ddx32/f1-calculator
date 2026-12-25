@@ -1,10 +1,15 @@
-import { handleAccount, isAccountPath } from "./account";
+import { handleAccount, isAccountPath, reply } from "./account";
+import { handleSaves, isSavesPath } from "./saves";
 
 // Only /api/* reaches the Worker (see run_worker_first); everything else is a static asset.
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
+    const { origin, pathname } = new URL(request.url);
+    if (request.method !== "GET" && request.headers.get("Origin") !== origin) {
+      return reply(403, { error: "Cross-site request refused." });
+    }
     if (isAccountPath(pathname)) return handleAccount(request, env);
+    if (isSavesPath(pathname)) return handleSaves(request, env);
 
     const path = pathname.replace(/^\/api\/?/, "");
 

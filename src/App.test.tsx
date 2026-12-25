@@ -7,6 +7,7 @@ import {
   seasonCompleteNoSprints,
 } from "../fixtures/api/season2030";
 import { User } from "./api/account";
+import { useStore } from "./store";
 import { renderApp } from "./test/renderApp";
 
 const NO_DATA = "There is no data available or the season has not started yet!";
@@ -602,8 +603,141 @@ describe("account", () => {
     ).toBe(false);
 
     await user.click(
-      screen.getByRole("button", { name: "Permanently delete my account" }),
+      screen.getByRole("button", {
+        name: "Permanently delete my account and saves",
+      }),
     );
     expect(await screen.findByLabelText("Email")).toBeTruthy();
+  });
+});
+
+describe("saving and sharing", () => {
+  const ID = "c".repeat(32);
+
+  /** Signed in unless told otherwise; holds the one save it's given. */
+  function fakeSaves(user: User | null = { email: "a@b.c", username: null }) {
+    let current = user;
+    let saved: { title: string; snapshot: unknown } | undefined;
+    const summary = { id: ID, createdAt: 1_900_000_000 };
+    return (request: string, body: unknown) => {
+      switch (request) {
+        case "POST /api/auth/verify":
+          current = { email: "a@b.c", username: null };
+          break;
+        case "POST /api/saves":
+          saved = body as typeof saved;
+          return Response.json({ id: ID }, { status: 201 });
+        case "GET /api/saves":
+          return Response.json({
+            saves: saved ? [{ ...summary, title: saved.title }] : [],
+          });
+        case `GET /api/saves/${ID}`:
+          return saved
+            ? Response.json({ ...summary, ...saved, username: "fan" })
+            : Response.json({ error: "Not found." }, { status: 404 });
+        case `DELETE /api/saves/${ID}`:
+          saved = undefined;
+      }
+      return Response.json({ user: current });
+    };
+  }
+
+  const openSave = () => screen.getByRole("button", { name: "Save & share" });
+
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+    localStorage.clear();
+  });
+
+  test("a saved simulation looks the same on its public page", async () => {
+    const account = fakeSaves();
+    const { user, unmount } = renderApp(scenarios.afterRound1, { account });
+    await loaded();
+    expect(screen.queryByRole("button", { name: "Save & share" })).toBeNull();
+
+    await user.click(addNextRace()); // R2 sprint
+    await user.click(addNextRace()); // R2 Grand Prix
+    const drivers = tower("Drivers");
+    const constructors = tower("Constructors");
+
+    await user.click(openSave());
+    const title = screen.getByLabelText<HTMLInputElement>("Title");
+    expect(title.value).toMatch(/^2030 after the .* Grand Prix$/);
+    await user.clear(title);
+    await user.type(title, "My prediction");
+    await user.click(screen.getByRole("button", { name: /get a link/ }));
+    const link = await screen.findByLabelText<HTMLInputElement>("Public link");
+    expect(new URL(link.value).pathname).toBe(`/s/${ID}`);
+    unmount();
+
+    window.history.replaceState(null, "", `/s/${ID}`);
+    const shared = renderApp(scenarios.seasonComplete, { account });
+    expect(
+      await screen.findByRole("heading", { name: "My prediction" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Predicted by fan on 17 March 2030")).toBeTruthy();
+    expect(tower("Drivers")).toEqual(drivers);
+    expect(tower("Constructors")).toEqual(constructors);
+
+    // Read-only, and independent of the current season's data.
+    await shared.user.click(
+      screen.getAllByRole("button", { expanded: false })[0],
+    );
+    expect(resultRows()).toHaveLength(0);
+    expect(
+      shared.fetchMock.mock.calls.some(([url]) =>
+        String(url).includes("standings"),
+      ),
+    ).toBe(false);
+  });
+
+  test("signing in to save brings the simulation back in the new tab", async () => {
+    const account = fakeSaves(null);
+    const { user, unmount } = renderApp(scenarios.afterRound1, { account });
+    await loaded();
+    await user.click(addNextRace());
+    await user.click(openSave());
+    const dialog = screen.getByRole("dialog", { name: "Save & share" });
+    await user.type(within(dialog).getByLabelText("Email"), "a@b.c");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Email me a link" }),
+    );
+    await within(dialog).findByRole("status");
+    unmount();
+    useStore.setState(useStore.getInitialState(), true);
+
+    window.history.replaceState(null, "", `/#signin=${"a".repeat(64)}`);
+    const newTab = renderApp(scenarios.afterRound1, { account });
+    await newTab.user.click(
+      await screen.findByRole("button", { name: "Continue" }),
+    );
+    await newTab.user.click(
+      await screen.findByRole("button", { name: "Save & share" }),
+    );
+    expect(await screen.findByLabelText("Title")).toBeTruthy();
+    expect(localStorage.length).toBe(0);
+  });
+
+  test("explains a link to a deleted simulation", async () => {
+    window.history.replaceState(null, "", `/s/${ID}`);
+    renderApp(scenarios.afterRound1, { account: fakeSaves() });
+    expect(
+      await screen.findByText(/doesn't exist or was deleted/),
+    ).toBeTruthy();
+  });
+
+  test("lists saves in the account and deletes one on the second click", async () => {
+    const account = fakeSaves();
+    account("POST /api/saves", { title: "Old one", snapshot: {} });
+    const { user } = renderApp(scenarios.afterRound1, { account });
+    await user.click(await screen.findByRole("button", { name: "Account" }));
+
+    const link = await screen.findByRole("link", { name: "Old one" });
+    expect(link.getAttribute("href")).toBe(`/s/${ID}`);
+    await user.click(screen.getByRole("button", { name: "Delete Old one" }));
+    await user.click(
+      screen.getByRole("button", { name: "Permanently delete Old one" }),
+    );
+    expect(await screen.findByText(/Nothing saved yet/)).toBeTruthy();
   });
 });

@@ -15,18 +15,26 @@ export async function fetchUser(): Promise<User | null> {
   return UserResponseSchema.parse(await response.json()).user;
 }
 
-/** Returns the message to show if it failed, or undefined if it worked. */
-async function send(method: string, path: string, body?: unknown) {
+type Result<T> = { data: T; error?: undefined } | { error: string };
+
+/** Never throws: a failure comes back as a message to show. */
+export async function send<T = unknown>(
+  method: string,
+  path: string,
+  body?: unknown,
+  schema?: z.ZodType<T>,
+): Promise<Result<T>> {
   try {
     const response = await fetch(path, {
       method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    if (response.ok) return undefined;
-    return ErrorResponseSchema.parse(await response.json()).error;
+    const json = await response.json();
+    if (!response.ok) return ErrorResponseSchema.parse(json);
+    return { data: schema ? schema.parse(json) : json };
   } catch {
-    return "Something went wrong. Try again.";
+    return { error: "Something went wrong. Try again." };
   }
 }
 

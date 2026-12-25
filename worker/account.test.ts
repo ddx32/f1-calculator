@@ -1,92 +1,17 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { expect, test } from "vitest";
 
-import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { getPlatformProxy } from "wrangler";
-
-import worker from "./index";
-
-const ORIGIN = "https://f1calculator.com";
-const START = new Date("2030-04-01T12:00:00Z");
-
-let proxy: Awaited<ReturnType<typeof getPlatformProxy<Env>>>;
-let env: Env;
-let resend: ReturnType<typeof vi.fn<typeof fetch>>;
-
-beforeAll(async () => {
-  // A real, in-memory D1.
-  proxy = await getPlatformProxy<Env>({ persist: false });
-  env = { ...proxy.env, RESEND_API_KEY: "test-key" };
-  const statements = readFileSync("migrations/0001_accounts.sql", "utf8")
-    .replace(/^--.*$/gm, "")
-    .split(";")
-    .filter((sql) => sql.trim());
-  await env.DB.batch(statements.map((sql) => env.DB.prepare(sql)));
-});
-
-afterAll(() => proxy.dispose());
-
-beforeEach(async () => {
-  await env.DB.batch(
-    ["login_tokens", "sessions", "users"].map((table) =>
-      env.DB.prepare(`DELETE FROM ${table}`),
-    ),
-  );
-  vi.useFakeTimers({ toFake: ["Date"], now: START });
-  resend = vi.fn<typeof fetch>(async () => Response.json({ id: "1" }));
-  vi.stubGlobal("fetch", resend);
-});
-
-const advance = (seconds: number) =>
-  vi.setSystemTime(Date.now() + seconds * 1000);
-
-type Options = {
-  body?: unknown;
-  cookie?: string;
-  ip?: string;
-  origin?: string;
-};
-
-function call(
-  method: string,
-  path: string,
-  { body, cookie, ip = "192.0.2.1", origin = ORIGIN }: Options = {},
-): Promise<Response> {
-  const headers = new Headers({ Origin: origin, "CF-Connecting-IP": ip });
-  if (cookie) headers.set("Cookie", cookie);
-  const request = new Request(`${ORIGIN}${path}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  return worker.fetch(request as Parameters<typeof worker.fetch>[0], env);
-}
-
-const requestLink = (email: string, options?: Options) =>
-  call("POST", "/api/auth/link", { ...options, body: { email } });
-
-/** The token in the most recently sent email. */
-function emailedToken() {
-  const { text } = JSON.parse(String(resend.mock.lastCall![1]!.body));
-  return /\/#signin=([0-9a-f]{64})/.exec(text)![1];
-}
-
-const verify = (token: string) =>
-  call("POST", "/api/auth/verify", { body: { token } });
-
-async function signIn(email: string) {
-  await requestLink(email);
-  const response = await verify(emailedToken());
-  expect(response.status).toBe(200);
-  return response.headers.get("Set-Cookie")!.split(";")[0];
-}
-
-const me = async (cookie?: string) =>
-  (
-    (await (await call("GET", "/api/me", { cookie })).json()) as {
-      user: unknown;
-    }
-  ).user;
+import {
+  advance,
+  call,
+  emailedToken,
+  env,
+  me,
+  requestLink,
+  resend,
+  signIn,
+  verify,
+} from "./test/harness";
 
 const setUsername = async (cookie: string, username: unknown) =>
   (await call("PATCH", "/api/me", { cookie, body: { username } })).status;
