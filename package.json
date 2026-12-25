@@ -48,7 +48,7 @@
     "@types/node": "^25.9.13",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react-swc": "^4.3.3",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "jsdom": "^31.3.0",

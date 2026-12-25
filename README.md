@@ -31,7 +31,7 @@ Live at <https://f1calculator.com/>. Data comes from the [Jolpica F1 API](https:
 | Styling         | [Panda CSS 2](https://panda-css.com/) (build-time CSS-in-JS with design tokens)                        |
 | State           | [Zustand 5](https://zustand.docs.pmnd.rs/)                                                             |
 | Data validation | [Zod 4](https://zod.dev/) schemas for every API response                                               |
-| Build           | [Vite 8](https://vite.dev/) with the SWC React plugin, [TypeScript 7](https://www.typescriptlang.org/) |
+| Build           | [Vite 8](https://vite.dev/) with the React plugin, [TypeScript 7](https://www.typescriptlang.org/)     |
 | Lint and format | [oxlint](https://oxc.rs/docs/guide/usage/linter) and [Prettier](https://prettier.io/)                  |
 | Tests           | [Vitest 5](https://vitest.dev/), [Testing Library](https://testing-library.com/), jsdom, V8 coverage   |
 | Hosting         | [Cloudflare Workers](https://workers.cloudflare.com/): static assets plus a caching API proxy          |

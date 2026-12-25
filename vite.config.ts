@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import react from "@vitejs/plugin-react-swc";
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 // Set API_PROXY to use a local Worker (see README) instead of production.
