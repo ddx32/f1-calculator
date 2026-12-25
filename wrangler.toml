@@ -17,6 +17,18 @@ required = ["RESEND_API_KEY"]
 binding = "DB"
 database_name = "race-calculator"
 database_id = "f08d3e3a-557b-45aa-8021-c14856a62bbf"
+# Lets `wrangler d1 ... --remote --preview` reach the previews' database.
+preview_database_id = "0230f60e-6af9-4c25-ac17-e4d63c9f810b"
 
 [observability]
 enabled = true
+
+# Branch previews don't inherit anything above. They have their own database,
+# and no RESEND_API_KEY, so they can't send sign-in emails.
+[previews.vars]
+API_URL = "https://api.jolpi.ca/ergast/f1/"
+
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "race-calculator-preview"
+database_id = "0230f60e-6af9-4c25-ac17-e4d63c9f810b"

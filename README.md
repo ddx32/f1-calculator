@@ -128,9 +128,13 @@ The tests fake only the clock and `fetch`, so everything from validation to rend
 ## Deployment
 
 Cloudflare Workers Builds deploys the `main` branch: it runs `pnpm build`, then `wrangler deploy`. `wrangler.toml` serves
-`build/` as static assets and runs the Worker only for `/api/*`. Other branches are uploaded with `wrangler versions
-upload` and get a preview URL.
+`build/` as static assets and runs the Worker only for `/api/*`. Other branches are deployed with `wrangler
+preview` and get a preview URL.
 
 Wrangler doesn't apply database migrations on deploy. Run `pnpm wrangler d1 migrations apply DB --remote` before merging
 a change that adds one. Sending email needs a `RESEND_API_KEY` secret (`pnpm wrangler secret put RESEND_API_KEY`) and
-f1calculator.com verified in Resend. Branch previews use the production database.
+f1calculator.com verified in Resend.
+
+Branch previews have their own database, `race-calculator-preview`. Apply migrations to it with
+`pnpm wrangler d1 migrations apply DB --remote --preview`. They can't send sign-in emails, because the Resend key is only
+set for production.
