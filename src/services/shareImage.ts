@@ -117,7 +117,7 @@ type Style = {
 
 function fill(
   ctx: CanvasRenderingContext2D,
-  color: string | CanvasGradient,
+  color: string,
   x: number,
   y: number,
   width: number,
@@ -199,17 +199,21 @@ export const SHARE_STYLES = defineStyles({
     accent: WHITE,
     drawBackground(ctx, width, height, leaderColor) {
       fill(ctx, "#07090F", 0, 0, width, height);
-      const glow = ctx.createRadialGradient(
-        width / 2,
-        0,
-        0,
-        width / 2,
-        0,
-        height * 0.8,
-      );
-      glow.addColorStop(0, `${leaderColor}B0`);
-      glow.addColorStop(1, `${leaderColor}00`);
-      fill(ctx, glow, 0, 0, width, height);
+      // Steps, as browsers dither gradients, which makes the PNG too big to upload.
+      const steps = 64;
+      for (let step = 1; step <= steps; step++) {
+        const strength = (70 * step) / steps;
+        ctx.fillStyle = `color-mix(in srgb, ${leaderColor} ${strength}%, #07090F)`;
+        ctx.beginPath();
+        ctx.arc(
+          width / 2,
+          0,
+          height * 0.8 * (1 - (step - 1) / steps),
+          0,
+          2 * Math.PI,
+        );
+        ctx.fill();
+      }
     },
     drawRow(ctx, row, { x, y, width, height }) {
       ctx.fillStyle = row.isChampion ? WHITE : "#FFFFFF1F";

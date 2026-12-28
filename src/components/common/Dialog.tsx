@@ -7,15 +7,23 @@ type Props = {
   ref: RefObject<HTMLDialogElement | null>;
   title: string;
   isFullScreen?: boolean;
+  onClose?: () => void;
   children: ReactNode;
 };
 
-export function Dialog({ ref, title, isFullScreen = false, children }: Props) {
+export function Dialog({
+  ref,
+  title,
+  isFullScreen = false,
+  onClose,
+  children,
+}: Props) {
   const titleId = useId();
 
   return (
     <dialog
       ref={ref}
+      onClose={onClose}
       aria-labelledby={titleId}
       className={css({
         width: isFullScreen ? "100%" : "min(40rem, calc(100% - 2rem))",

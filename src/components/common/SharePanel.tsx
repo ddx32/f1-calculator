@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 
-import { css } from "../../../styled-system/css";
+import { css, cx } from "../../../styled-system/css";
 import {
   drawShareImage,
   SHARE_FORMATS,
@@ -9,7 +9,7 @@ import {
   ShareImageData,
   ShareStyle,
 } from "../../services/shareImage";
-import { hint, stack } from "./formStyles";
+import { hint } from "./formStyles";
 import { ShareLink } from "./ShareLink";
 import { ShareTargets } from "./ShareTargets";
 
@@ -33,6 +33,9 @@ async function createImage(
   });
   return { file, url: URL.createObjectURL(file) };
 }
+
+const revokeImages = (images: Image[]) =>
+  images.forEach((image) => URL.revokeObjectURL(image.url));
 
 const arrow = css({
   // Phones swipe, with the edge of the next format in view.
@@ -236,11 +239,12 @@ function StylePicker({
 }
 
 type Props = {
-  id: string;
+  /** Undefined until the simulation is saved. */
+  id?: string;
   /** Keep the same object between renders: a new one redraws the images. */
   data: ShareImageData;
-  /** Shown above the controls. */
-  children?: ReactNode;
+  /** Takes the place of the sharing options until there's an id. */
+  renderSaveForm?: (style: ShareStyle) => ReactNode;
 };
 
 const download = css({
@@ -266,7 +270,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function SharePanel({ id, data, children }: Props) {
+export function SharePanel({ id, data, renderSaveForm }: Props) {
   const [style, setStyle] = useState<ShareStyle>("tower");
   const [index, setIndex] = useState(0);
   /** undefined: drawing for the first time; null: failed. */
@@ -274,36 +278,28 @@ export function SharePanel({ id, data, children }: Props) {
 
   useEffect(() => {
     let isCurrent = true;
-    let created: Image[] = [];
-    const revoke = () =>
-      created.forEach((image) => URL.revokeObjectURL(image.url));
-
-    Promise.all(formats.map((format) => createImage(format, style, data))).then(
-      (result) => {
-        created = result;
+    // Waits for a pause in typing the title.
+    const timer = setTimeout(async () => {
+      try {
+        const result = await Promise.all(
+          formats.map((format) => createImage(format, style, data)),
+        );
         if (isCurrent) setImages(result);
-        else revoke();
-      },
-      () => isCurrent && setImages(null),
-    );
+        else revokeImages(result);
+      } catch {
+        if (isCurrent) setImages(null);
+      }
+    }, 150);
     return () => {
       isCurrent = false;
-      revoke();
+      clearTimeout(timer);
     };
   }, [style, data]);
 
-  if (images === null) {
-    return (
-      <div className={stack}>
-        {children}
-        <p role="alert">Your browser couldn&apos;t create the images.</p>
-        <ShareLink id={id} />
-      </div>
-    );
-  }
-  if (!images) return <p className={hint}>Drawing the images…</p>;
+  // The old images stay usable until new ones replace them.
+  useEffect(() => () => revokeImages(images ?? []), [images]);
 
-  const image = images[index];
+  const image = images?.[index];
   return (
     <div
       className={css({
@@ -317,12 +313,20 @@ export function SharePanel({ id, data, children }: Props) {
         margin: "0 auto",
       })}
     >
-      <FormatGallery
-        images={images}
-        title={data.title}
-        index={index}
-        onIndexChange={setIndex}
-      />
+      {images ? (
+        <FormatGallery
+          images={images}
+          title={data.title}
+          index={index}
+          onIndexChange={setIndex}
+        />
+      ) : images === null ? (
+        <p role="alert">Your browser couldn&apos;t create the images.</p>
+      ) : (
+        <p className={cx(hint, css({ minHeight: "66dvh" }))}>
+          Drawing the images…
+        </p>
+      )}
       <div
         className={css({
           display: "flex",
@@ -331,33 +335,48 @@ export function SharePanel({ id, data, children }: Props) {
           alignSelf: "center",
         })}
       >
-        {children}
         <Section title="Style">
           <StylePicker value={style} onChange={setStyle} />
         </Section>
-        <Section title="Share to">
-          <ShareTargets
-            url={`${window.location.origin}/s/${id}`}
-            title={data.title}
-            image={image}
-          />
-        </Section>
-        <Section title="Public link">
-          <ShareLink id={id} />
-        </Section>
-        <a className={download} href={image.url} download={image.file.name}>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className={css({ width: "1.25rem", height: "1.25rem" })}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path d="M12 3v13m-6-6 6 6 6-6M4 21h16" />
-          </svg>
-          Download {SHARE_FORMATS[formats[index]].label.toLowerCase()} image
-        </a>
+        {id === undefined ? (
+          renderSaveForm?.(style)
+        ) : (
+          <>
+            {renderSaveForm && (
+              <p role="status">
+                Saved. Later changes to your simulation don&apos;t affect it,
+                and you can delete it from your account.
+              </p>
+            )}
+            {image && (
+              <Section title="Share to">
+                <ShareTargets
+                  url={`${window.location.origin}/s/${id}`}
+                  title={data.title}
+                  image={image}
+                />
+              </Section>
+            )}
+            <Section title="Public link">
+              <ShareLink id={id} />
+            </Section>
+          </>
+        )}
+        {image && (
+          <a className={download} href={image.url} download={image.file.name}>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className={css({ width: "1.25rem", height: "1.25rem" })}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M12 3v13m-6-6 6 6 6-6M4 21h16" />
+            </svg>
+            Download {SHARE_FORMATS[formats[index]].label.toLowerCase()} image
+          </a>
+        )}
       </div>
     </div>
   );

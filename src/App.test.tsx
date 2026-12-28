@@ -645,8 +645,7 @@ describe("saving and sharing", () => {
   // jsdom can't draw; the drawing itself is checked in a browser.
   beforeEach(() => {
     const context = new Proxy({} as Record<string, unknown>, {
-      get: (target, key) =>
-        target[String(key)] ?? (() => ({ width: 0, addColorStop() {} })),
+      get: (target, key) => target[String(key)] ?? (() => ({ width: 0 })),
     });
     const canvas = HTMLCanvasElement.prototype;
     vi.spyOn(canvas, "getContext").mockReturnValue(context as never);
@@ -681,19 +680,12 @@ describe("saving and sharing", () => {
     expect(title.value).toMatch(/^2030 after the .* Grand Prix$/);
     await user.clear(title);
     await user.type(title, "My prediction");
-    await user.click(screen.getByRole("button", { name: /get a link/ }));
-    const link = await screen.findByLabelText<HTMLInputElement>("Public link");
-    expect(new URL(link.value).pathname).toBe(`/s/${ID}`);
-    const upload = fetchMock.mock.calls.find(
-      ([, init]) => init?.method === "PUT",
-    )!;
-    expect(upload[0]).toBe(`/api/saves/${ID}/image`);
-    expect(JSON.parse(String(upload[1]!.body))).toEqual({ image: "UE5H" });
 
-    // Both formats are drawn, and the share buttons follow the chosen one.
+    // Both formats are drawn, and the download follows the chosen one.
     expect(
       await screen.findByRole("img", { name: "Story image: My prediction" }),
     ).toBeTruthy();
+    expect(screen.queryByLabelText("Public link")).toBeNull();
     const download = () =>
       screen.getByRole("link", { name: /^Download/ }).getAttribute("download");
     expect(download()).toBe("f1-prediction-story-tower.png");
@@ -702,6 +694,18 @@ describe("saving and sharing", () => {
     await waitFor(() =>
       expect(download()).toBe("f1-prediction-square-livery.png"),
     );
+
+    await user.click(screen.getByRole("button", { name: /get a link/ }));
+    // The sharing options appear on the same screen, which keeps its choices.
+    const link = await screen.findByLabelText<HTMLInputElement>("Public link");
+    expect(new URL(link.value).pathname).toBe(`/s/${ID}`);
+    const upload = fetchMock.mock.calls.find(
+      ([, init]) => init?.method === "PUT",
+    )!;
+    expect(upload[0]).toBe(`/api/saves/${ID}/image`);
+    expect(JSON.parse(String(upload[1]!.body))).toEqual({ image: "UE5H" });
+    expect(download()).toBe("f1-prediction-square-livery.png");
+    expect(screen.queryByLabelText("Title")).toBeNull();
 
     const post = new URL(
       screen.getByRole<HTMLAnchorElement>("link", { name: "X" }).href,

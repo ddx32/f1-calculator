@@ -1,18 +1,29 @@
-import { SubmitEvent, useRef, useState } from "react";
+import { SubmitEvent, useMemo, useRef, useState } from "react";
 
 import { css, cx } from "../../../styled-system/css";
 import { addSaveImage, createSave } from "../../api/saves";
-import { getShareImageData, ShareImageData } from "../../services/shareImage";
+import { getShareImageData, ShareStyle } from "../../services/shareImage";
 import { storeDraft } from "../../services/snapshot";
 import { useStore } from "../../store";
 import { RaceType } from "../../types/entities";
 import { Dialog } from "../common/Dialog";
-import { button, hint, input, stack } from "../common/formStyles";
+import { hint, input, stack } from "../common/formStyles";
 import { SharePanel } from "../common/SharePanel";
 import { SignInForm } from "../common/SignInForm";
 import { useAction } from "../common/useAction";
 
 const narrow = css({ maxWidth: "36rem", margin: "0 auto" });
+
+const primary = css({
+  width: "100%",
+  padding: "0.75rem",
+  backgroundColor: "gold",
+  color: "black",
+  border: "none",
+  fontWeight: "bold",
+  _hover: { opacity: 0.9 },
+  _disabled: { opacity: 0.6 },
+});
 
 function SaveForm() {
   const driverStandings = useStore((s) => s.driverStandings);
@@ -28,23 +39,28 @@ function SaveForm() {
       : "",
   );
   const eventSchedule = useStore((s) => s.eventSchedule);
-  const [saved, setSaved] = useState<{ id: string; image: ShareImageData }>();
+  const [savedId, setSavedId] = useState<string>();
   const { run, isPending, errorMessage } = useAction();
+  const image = useMemo(
+    () =>
+      getShareImageData(title.trim(), {
+        eventSchedule,
+        driverStandings: driverStandings?.DriverStandings ?? [],
+        constructorStandings: constructorStandings?.ConstructorStandings ?? [],
+        upcomingRaceResultList,
+      }),
+    [
+      title,
+      eventSchedule,
+      driverStandings,
+      constructorStandings,
+      upcomingRaceResultList,
+    ],
+  );
 
   if (!driverStandings || !constructorStandings || !raceSchedule) return null;
 
-  if (saved) {
-    return (
-      <SharePanel id={saved.id} data={saved.image}>
-        <p role="status">
-          Saved. Later changes to your simulation don&apos;t affect it, and you
-          can delete it from your account.
-        </p>
-      </SharePanel>
-    );
-  }
-
-  const submit = (event: SubmitEvent) => {
+  const submit = (event: SubmitEvent, style: ShareStyle) => {
     event.preventDefault();
     run(
       () =>
@@ -55,40 +71,42 @@ function SaveForm() {
           upcomingRaceResultList,
         }),
       async ({ id }) => {
-        const image = getShareImageData(title.trim(), {
-          eventSchedule,
-          driverStandings: driverStandings.DriverStandings ?? [],
-          constructorStandings: constructorStandings.ConstructorStandings ?? [],
-          upcomingRaceResultList,
-        });
         // Before showing the link, so its first preview has the image.
-        await addSaveImage(id, image);
-        setSaved({ id, image });
+        await addSaveImage(id, style, image);
+        setSavedId(id);
       },
     );
   };
 
   return (
-    <form onSubmit={submit} className={cx(stack, narrow)}>
-      <label className={css({ width: "100%" })}>
-        Title
-        <input
-          className={input}
-          required
-          maxLength={80}
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-        />
-      </label>
-      <p className={hint}>
-        Saves are public: the page shows this title, your simulated results and
-        your username, if you have one.
-      </p>
-      {errorMessage}
-      <button type="submit" className={button} disabled={isPending}>
-        Save and get a link
-      </button>
-    </form>
+    <SharePanel
+      id={savedId}
+      data={image}
+      renderSaveForm={(style) => (
+        <form onSubmit={(event) => submit(event, style)} className={stack}>
+          <label className={css({ width: "100%", fontWeight: "bold" })}>
+            Title
+            <input
+              className={input}
+              style={{ width: "100%" }}
+              required
+              maxLength={80}
+              disabled={isPending}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </label>
+          {errorMessage}
+          <button type="submit" className={primary} disabled={isPending}>
+            {isPending ? "Saving…" : "Save and get a link"}
+          </button>
+          <p className={hint}>
+            Saves are public: the page shows this title, your simulated results
+            and your username, if you have one.
+          </p>
+        </form>
+      )}
+    />
   );
 }
 
@@ -98,10 +116,10 @@ export function SaveSimulation() {
   const driverStandings = useStore((s) => s.driverStandings);
   const upcomingRaceResultList = useStore((s) => s.upcomingRaceResultList);
   // Each opening starts afresh, so a changed simulation can be saved again.
-  const [openCount, setOpenCount] = useState(0);
+  const [isOpen, setIsOpen] = useState(false);
 
   const open = () => {
-    setOpenCount((count) => count + 1);
+    setIsOpen(true);
     dialog.current?.showModal();
   };
 
@@ -110,23 +128,20 @@ export function SaveSimulation() {
       <button
         type="button"
         onClick={open}
-        className={css({
-          width: "100%",
-          marginTop: "0.5rem",
-          padding: "0.75rem",
-          backgroundColor: "gold",
-          color: "black",
-          border: "none",
-          fontWeight: "bold",
-          _hover: { opacity: 0.9 },
-        })}
+        className={primary}
+        style={{ marginTop: "0.5rem" }}
       >
         Save &amp; share
       </button>
 
-      <Dialog ref={dialog} title="Save & share" isFullScreen>
+      <Dialog
+        ref={dialog}
+        title="Save & share"
+        isFullScreen
+        onClose={() => setIsOpen(false)}
+      >
         {user ? (
-          <SaveForm key={openCount} />
+          isOpen && <SaveForm />
         ) : (
           <div className={cx(stack, narrow)}>
             <p>
