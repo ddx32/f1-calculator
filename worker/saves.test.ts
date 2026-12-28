@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { scenarios } from "../fixtures/api/season2030";
 import {
@@ -70,7 +70,7 @@ const list = async (cookie: string) =>
 test("a saved simulation comes back the same, for anyone with the link", async () => {
   const cookie = await signIn("fan@example.com");
   const id = await saveOne(cookie, "  Reverse grid ");
-  expect(id).toMatch(/^[0-9a-f]{32}$/);
+  expect(id).toMatch(/^[2-9b-z]{4}$/);
 
   const response = await call("GET", `/api/saves/${id}`);
   const body = (await response.json()) as { snapshot: unknown };
@@ -263,4 +263,18 @@ test("an unknown public page is the app with a 404", async () => {
   const response = await call("GET", `/s/${"0".repeat(32)}`);
   expect(response.status).toBe(404);
   expect(await response.text()).toContain("<title>App</title>");
+});
+
+test("links get longer only when the short ones are taken", async () => {
+  const cookie = await signIn("fan@example.com");
+  const random = vi
+    .spyOn(crypto, "getRandomValues")
+    .mockImplementation((array) => array);
+  try {
+    expect(await saveOne(cookie)).toBe("2222");
+    expect(await saveOne(cookie)).toBe("22222");
+    expect(await saveOne(cookie)).toBe("222222");
+  } finally {
+    random.mockRestore();
+  }
 });

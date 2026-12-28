@@ -1,9 +1,21 @@
 import { z } from "zod";
 
 import { restoreSnapshot, SnapshotSchema } from "../src/services/snapshot";
-import { getUser, now, parseBody, reply, toHex } from "./account";
+import { getUser, now, parseBody, reply } from "./account";
 
 const MAX_SAVES_PER_USER = 20;
+// Links start at 4 characters, about 600,000 combinations, and only get longer
+// when several picks in a row are taken. No vowels or lookalikes, so they don't
+// spell words and are easy to type.
+const ID_CHARACTERS = "23456789bcdfghjkmnpqrstvwxyz";
+const ID_LENGTHS = [4, 4, 4, 5, 5, 6, 8, 12];
+
+const createId = (length: number) =>
+  Array.from(
+    crypto.getRandomValues(new Uint8Array(length)),
+    (byte) => ID_CHARACTERS[byte % ID_CHARACTERS.length],
+  ).join("");
+
 // A full season is around 50 KB.
 const MAX_BODY_BYTES = 150_000;
 // A 300 KB image as base64, plus the JSON around it.
@@ -44,28 +56,30 @@ async function createSave(request: Request, env: Env) {
   const body = await parseBody(request, SaveRequest);
   if (!body) return reply(400, { error: "This simulation can't be saved." });
 
-  const id = toHex(crypto.getRandomValues(new Uint8Array(16)));
-  // Counting inside the insert keeps parallel requests within the limit.
-  const { meta } = await env.DB.prepare(
-    `INSERT INTO saves (id, user_id, title, snapshot, created_at)
-     SELECT ?1, ?2, ?3, ?4, ?5
-     WHERE (SELECT COUNT(*) FROM saves WHERE user_id = ?2) < ?6`,
-  )
-    .bind(
-      id,
-      user.id,
-      body.title,
-      JSON.stringify(body.snapshot),
-      now(),
-      MAX_SAVES_PER_USER,
+  const snapshot = JSON.stringify(body.snapshot);
+  for (const length of ID_LENGTHS) {
+    const id = createId(length);
+    // Counting inside the insert keeps parallel requests within the limit.
+    const { meta } = await env.DB.prepare(
+      `INSERT INTO saves (id, user_id, title, snapshot, created_at)
+       SELECT ?1, ?2, ?3, ?4, ?5
+       WHERE (SELECT COUNT(*) FROM saves WHERE user_id = ?2) < ?6
+       ON CONFLICT (id) DO NOTHING`,
     )
-    .run();
-  if (!meta.changes) {
-    return reply(409, {
-      error: `You can keep ${MAX_SAVES_PER_USER} simulations. Delete one from your account to save this.`,
-    });
+      .bind(id, user.id, body.title, snapshot, now(), MAX_SAVES_PER_USER)
+      .run();
+    if (meta.changes) return reply(201, { id });
+
+    const taken = await env.DB.prepare("SELECT 1 FROM saves WHERE id = ?")
+      .bind(id)
+      .first();
+    if (!taken) {
+      return reply(409, {
+        error: `You can keep ${MAX_SAVES_PER_USER} simulations. Delete one from your account to save this.`,
+      });
+    }
   }
-  return reply(201, { id });
+  return reply(500, { error: "Something went wrong. Try again." });
 }
 
 async function listSaves(request: Request, env: Env) {

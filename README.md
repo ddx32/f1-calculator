@@ -20,7 +20,7 @@ Live at <https://f1calculator.com/>. Data comes from the [Jolpica F1 API](https:
   marks a title that is already decided.
 - **Season progress** in the header: one segment per round, showing what has been raced and what you've simulated.
 - **Save and share.** Sign in with an emailed link to save a simulation and get a public link to it. Saves are frozen:
-  they keep showing the prediction as it was made.
+  they keep showing the prediction as it was made. Links are short, so treat saves as public.
 - **End of season.** Once every race is run, the champions are shown alongside the final standings. Between New Year
   and the first race of a new season, last season's final standings are shown instead.
 - **What's new.** The changelog (`public/changelog.md`) is available from the header.

@@ -695,9 +695,7 @@ describe("saving and sharing", () => {
       await screen.findByRole("img", { name: "Story image: My prediction" }),
     ).toBeTruthy();
     const download = () =>
-      screen
-        .getByRole("link", { name: "Download image" })
-        .getAttribute("download");
+      screen.getByRole("link", { name: /^Download/ }).getAttribute("download");
     expect(download()).toBe("f1-prediction-story-tower.png");
     await user.click(screen.getByRole("button", { name: "Next format" }));
     await user.click(screen.getByRole("button", { name: "Livery" }));

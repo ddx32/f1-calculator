@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 
 import { css } from "../../../styled-system/css";
 import {
@@ -35,14 +35,16 @@ async function createImage(
 }
 
 const arrow = css({
+  // Phones swipe, with the edge of the next format in view.
+  display: { base: "none", md: "block" },
   position: "absolute",
   top: "50%",
   transform: "translateY(-50%)",
-  width: "2.5rem",
-  height: "2.5rem",
+  width: "3rem",
+  height: "3rem",
   backgroundColor: "midGray",
   border: "1px solid token(colors.lightGray)",
-  fontSize: "1.25rem",
+  fontSize: "1.5rem",
   lineHeight: 1,
   _hover: { backgroundColor: "lightGray" },
   _disabled: { opacity: 0.3, cursor: "default" },
@@ -61,29 +63,41 @@ function FormatGallery({
   onIndexChange: (index: number) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const last = images.length - 1;
 
   const goTo = (next: number) => {
     onIndexChange(next);
     const element = scroller.current;
-    element?.scrollTo?.({ left: next * element.clientWidth });
+    if (!element) return;
+    const distance = element.scrollWidth - element.clientWidth;
+    element.scrollTo?.({ left: (next / last) * distance });
   };
 
   return (
     <div
       role="group"
       aria-label="Image format"
-      className={css({ width: "100%" })}
+      className={css({ minWidth: 0 })}
     >
       <div className={css({ position: "relative" })}>
         <div
           ref={scroller}
           tabIndex={-1}
-          onScroll={({ currentTarget: { scrollLeft, clientWidth } }) => {
-            if (clientWidth)
-              onIndexChange(Math.round(scrollLeft / clientWidth));
+          onScroll={({ currentTarget }) => {
+            const distance =
+              currentTarget.scrollWidth - currentTarget.clientWidth;
+            if (distance > 0) {
+              onIndexChange(
+                Math.round((currentTarget.scrollLeft / distance) * last),
+              );
+            }
           }}
           className={css({
             display: "flex",
+            gap: "0.75rem",
+            // Room to centre the first and last format.
+            paddingInline: { base: "9%", md: 0 },
+            marginInline: { base: "-1rem", md: 0 },
             overflowX: "auto",
             scrollSnapType: "x mandatory",
             scrollBehavior: "smooth",
@@ -98,7 +112,11 @@ function FormatGallery({
                 flex: "0 0 100%",
                 display: "grid",
                 placeItems: "center",
-                height: "20rem",
+                height: {
+                  base: "min(66dvh, 146vw)",
+                  md: "calc(100dvh - 8.5rem)",
+                },
+                minHeight: "20rem",
                 scrollSnapAlign: "center",
                 scrollSnapStop: "always",
               })}
@@ -107,8 +125,9 @@ function FormatGallery({
                 src={image.url}
                 alt={`${SHARE_FORMATS[formats[position]].label} image: ${title}`}
                 className={css({
-                  maxWidth: "calc(100% - 6rem)",
-                  maxHeight: "20rem",
+                  maxWidth: { base: "100%", md: "calc(100% - 8rem)" },
+                  maxHeight: "100%",
+                  minHeight: 0,
                 })}
               />
             </div>
@@ -129,21 +148,39 @@ function FormatGallery({
           aria-label="Next format"
           className={arrow}
           style={{ right: 0 }}
-          disabled={index === images.length - 1}
+          disabled={index === last}
           onClick={() => goTo(index + 1)}
         >
           ›
         </button>
       </div>
-      <p
-        aria-live="polite"
-        className={css({ marginTop: "0.5rem", textAlign: "center" })}
+      <div
+        className={css({
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          gap: "0.4rem",
+          marginTop: "0.6rem",
+        })}
       >
-        {SHARE_FORMATS[formats[index]].label}{" "}
-        <span className={hint}>
-          {index + 1} of {images.length}
+        {formats.map((format, position) => (
+          <span
+            key={format}
+            aria-hidden="true"
+            data-current={position === index}
+            className={css({
+              width: "0.5rem",
+              height: "0.5rem",
+              borderRadius: "50%",
+              backgroundColor: "lightGray",
+              "&[data-current=true]": { backgroundColor: "gold" },
+            })}
+          />
+        ))}
+        <span aria-live="polite" className={css({ marginLeft: "0.4rem" })}>
+          {SHARE_FORMATS[formats[index]].label}
         </span>
-      </p>
+      </div>
     </div>
   );
 }
@@ -160,11 +197,9 @@ function StylePicker({
       role="group"
       aria-label="Image style"
       className={css({
-        display: "flex",
-        flexWrap: "wrap",
-        justifyContent: "center",
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
         gap: "0.5rem",
-        width: "100%",
       })}
     >
       {styles.map((style) => (
@@ -204,9 +239,34 @@ type Props = {
   id: string;
   /** Keep the same object between renders: a new one redraws the images. */
   data: ShareImageData;
+  /** Shown above the controls. */
+  children?: ReactNode;
 };
 
-export function SharePanel({ id, data }: Props) {
+const download = css({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: "0.6rem",
+  padding: "0.75rem",
+  border: "1px solid token(colors.gold)",
+  color: "gold",
+  fontWeight: "bold",
+  _hover: { backgroundColor: "gold", color: "black" },
+});
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className={css({ marginBottom: "0.5rem", fontWeight: "bold" })}>
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+export function SharePanel({ id, data, children }: Props) {
   const [style, setStyle] = useState<ShareStyle>("tower");
   const [index, setIndex] = useState(0);
   /** undefined: drawing for the first time; null: failed. */
@@ -232,29 +292,73 @@ export function SharePanel({ id, data }: Props) {
     };
   }, [style, data]);
 
-  return (
-    <div className={stack}>
-      {images === null ? (
+  if (images === null) {
+    return (
+      <div className={stack}>
+        {children}
         <p role="alert">Your browser couldn&apos;t create the images.</p>
-      ) : images ? (
-        <>
-          <FormatGallery
-            images={images}
-            title={data.title}
-            index={index}
-            onIndexChange={setIndex}
-          />
+        <ShareLink id={id} />
+      </div>
+    );
+  }
+  if (!images) return <p className={hint}>Drawing the images…</p>;
+
+  const image = images[index];
+  return (
+    <div
+      className={css({
+        display: "grid",
+        gridTemplateColumns: {
+          base: "minmax(0, 1fr)",
+          md: "minmax(0, 1fr) 22rem",
+        },
+        gap: { base: "1.25rem", md: "2.5rem" },
+        maxWidth: "75rem",
+        margin: "0 auto",
+      })}
+    >
+      <FormatGallery
+        images={images}
+        title={data.title}
+        index={index}
+        onIndexChange={setIndex}
+      />
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: "1.5rem",
+          alignSelf: "center",
+        })}
+      >
+        {children}
+        <Section title="Style">
           <StylePicker value={style} onChange={setStyle} />
+        </Section>
+        <Section title="Share to">
           <ShareTargets
             url={`${window.location.origin}/s/${id}`}
             title={data.title}
-            image={images[index]}
+            image={image}
           />
-        </>
-      ) : (
-        <p className={hint}>Drawing the images…</p>
-      )}
-      <ShareLink id={id} />
+        </Section>
+        <Section title="Public link">
+          <ShareLink id={id} />
+        </Section>
+        <a className={download} href={image.url} download={image.file.name}>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className={css({ width: "1.25rem", height: "1.25rem" })}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="M12 3v13m-6-6 6 6 6-6M4 21h16" />
+          </svg>
+          Download {SHARE_FORMATS[formats[index]].label.toLowerCase()} image
+        </a>
+      </div>
     </div>
   );
 }

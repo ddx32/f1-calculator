@@ -24,7 +24,7 @@ type User = { id: number; email: string; username: string | null };
 
 export const now = () => Math.floor(Date.now() / 1000);
 
-export const toHex = (bytes: Uint8Array) =>
+const toHex = (bytes: Uint8Array) =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 
 const createToken = () => toHex(crypto.getRandomValues(new Uint8Array(32)));

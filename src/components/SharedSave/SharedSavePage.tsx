@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { css } from "../../../styled-system/css";
 import { fetchSharedSave } from "../../api/saves";
@@ -6,6 +6,7 @@ import { formatUnixDate } from "../../common/formatDate";
 import { getShareImageData } from "../../services/shareImage";
 import { restoreSnapshot } from "../../services/snapshot";
 import { getStandingsAfterRounds } from "../../services/standings";
+import { Dialog } from "../common/Dialog";
 import { SectionHeader } from "../common/SectionHeader";
 import { SharePanel } from "../common/SharePanel";
 import { Footer } from "../Footer";
@@ -31,6 +32,9 @@ type Save = NonNullable<Awaited<ReturnType<typeof load>>>;
 
 function SharedSave({ id, save }: { id: string; save: Save }) {
   const [expanded, setExpanded] = useState<string>();
+  const dialog = useRef<HTMLDialogElement>(null);
+  // Most visitors only look, so the images wait until someone shares.
+  const [hasShared, setHasShared] = useState(false);
   const { driverStandings, constructorStandings, upcomingRaceResultList } =
     save;
 
@@ -69,20 +73,27 @@ function SharedSave({ id, save }: { id: string; save: Save }) {
         >
           Make your own prediction
         </a>
-        <details
+        <button
+          type="button"
+          onClick={() => {
+            setHasShared(true);
+            dialog.current?.showModal();
+          }}
           className={css({
+            width: "100%",
             marginTop: "0.5rem",
             padding: "0.75rem",
-            backgroundColor: "darkGray",
+            backgroundColor: "transparent",
+            border: "1px solid token(colors.lightGray)",
+            fontWeight: "bold",
+            _hover: { backgroundColor: "darkGray" },
           })}
         >
-          <summary className={css({ cursor: "pointer", fontWeight: "bold" })}>
-            Share this prediction
-          </summary>
-          <div className={css({ paddingTop: "0.75rem" })}>
-            <SharePanel id={id} data={save.image} />
-          </div>
-        </details>
+          Share this prediction
+        </button>
+        <Dialog ref={dialog} title="Share this prediction" isFullScreen>
+          {hasShared && <SharePanel id={id} data={save.image} />}
+        </Dialog>
       </section>
 
       <Standings

@@ -1,6 +1,6 @@
 import { SubmitEvent, useRef, useState } from "react";
 
-import { css } from "../../../styled-system/css";
+import { css, cx } from "../../../styled-system/css";
 import { addSaveImage, createSave } from "../../api/saves";
 import { getShareImageData, ShareImageData } from "../../services/shareImage";
 import { storeDraft } from "../../services/snapshot";
@@ -11,6 +11,8 @@ import { button, hint, input, stack } from "../common/formStyles";
 import { SharePanel } from "../common/SharePanel";
 import { SignInForm } from "../common/SignInForm";
 import { useAction } from "../common/useAction";
+
+const narrow = css({ maxWidth: "36rem", margin: "0 auto" });
 
 function SaveForm() {
   const driverStandings = useStore((s) => s.driverStandings);
@@ -33,14 +35,12 @@ function SaveForm() {
 
   if (saved) {
     return (
-      <div className={stack}>
-        <p role="status">Saved. Anyone with the link below can see it.</p>
-        <SharePanel id={saved.id} data={saved.image} />
-        <p className={hint}>
-          Later changes to your simulation don&apos;t affect it. You can delete
-          it from your account.
+      <SharePanel id={saved.id} data={saved.image}>
+        <p role="status">
+          Saved. Later changes to your simulation don&apos;t affect it, and you
+          can delete it from your account.
         </p>
-      </div>
+      </SharePanel>
     );
   }
 
@@ -69,7 +69,7 @@ function SaveForm() {
   };
 
   return (
-    <form onSubmit={submit} className={stack}>
+    <form onSubmit={submit} className={cx(stack, narrow)}>
       <label className={css({ width: "100%" })}>
         Title
         <input
@@ -81,8 +81,8 @@ function SaveForm() {
         />
       </label>
       <p className={hint}>
-        Saving creates a public link showing this title, your simulated results
-        and your username, if you have one.
+        Saves are public: the page shows this title, your simulated results and
+        your username, if you have one.
       </p>
       {errorMessage}
       <button type="submit" className={button} disabled={isPending}>
@@ -124,11 +124,11 @@ export function SaveSimulation() {
         Save &amp; share
       </button>
 
-      <Dialog ref={dialog} title="Save & share">
+      <Dialog ref={dialog} title="Save & share" isFullScreen>
         {user ? (
           <SaveForm key={openCount} />
         ) : (
-          <div className={stack}>
+          <div className={cx(stack, narrow)}>
             <p>
               Sign in to save this simulation and get a link to share. It will
               be waiting when you open the emailed link in this browser.

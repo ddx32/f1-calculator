@@ -2,7 +2,7 @@
 
 - Share your prediction as an image: a story with every constructor, or a square post. Swipe between them and pick one of four styles.
 - Post it to Instagram, X, Threads, Bluesky, Facebook, WhatsApp or Reddit with one button each.
-- Links to saved predictions now show a preview card when you post them.
+- Links to saved predictions are much shorter, and show a preview card when you post them.
 
 ### 2026-12-25
 
