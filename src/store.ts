@@ -3,12 +3,14 @@ import { create } from "zustand";
 
 import { fetchUser, User } from "./api/account";
 import { fetchApi } from "./api/api";
+import { fetchSaves, SaveSummary } from "./api/saves";
 import {
   getEventsSchedule,
   transformConstructorStandings,
   transformDriverStandings,
   transformRaceSchedule,
 } from "./api/transforms";
+import { takeDraft } from "./services/snapshot";
 import {
   ConstructorStandingsResponseSchema,
   DriverStandingsResponseSchema,
@@ -47,11 +49,16 @@ interface F1Store {
   changelog: string | null | undefined;
   /** undefined: not known yet; null: signed out. */
   user: User | null | undefined;
+  /** undefined: loading; null: failed. */
+  saves: SaveSummary[] | null | undefined;
   isLoading: boolean;
   isError: boolean;
   fetchAll: () => Promise<void>;
   fetchChangelog: () => Promise<void>;
   fetchUser: () => Promise<void>;
+  fetchSaves: () => Promise<void>;
+  /** Returns whether there was a simulation to bring back. */
+  restoreDraft: () => boolean;
 }
 
 export const useStore = create<F1Store>((set, get) => ({
@@ -69,6 +76,7 @@ export const useStore = create<F1Store>((set, get) => ({
     })),
   changelog: undefined,
   user: undefined,
+  saves: undefined,
   isLoading: false,
   isError: false,
 
@@ -130,5 +138,22 @@ export const useStore = create<F1Store>((set, get) => ({
       // The calculator works without an account, so treat it as signed out.
       set({ user: null });
     }
+  },
+
+  fetchSaves: async () => {
+    try {
+      set({ saves: await fetchSaves() });
+    } catch {
+      set({ saves: null });
+    }
+  },
+
+  restoreDraft: () => {
+    const { driverStandings, eventSchedule, upcomingRaceResultList } = get();
+    if (!driverStandings || upcomingRaceResultList.length) return false;
+    const draft = takeDraft(driverStandings, eventSchedule);
+    if (!draft) return false;
+    set({ upcomingRaceResultList: draft });
+    return true;
   },
 }));

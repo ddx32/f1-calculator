@@ -22,9 +22,9 @@ const ProfileRequest = z.object({
 
 type User = { id: number; email: string; username: string | null };
 
-const now = () => Math.floor(Date.now() / 1000);
+export const now = () => Math.floor(Date.now() / 1000);
 
-const toHex = (bytes: Uint8Array) =>
+export const toHex = (bytes: Uint8Array) =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 
 const createToken = () => toHex(crypto.getRandomValues(new Uint8Array(32)));
@@ -36,7 +36,7 @@ const hash = async (token: string) =>
     ),
   );
 
-const reply = (status: number, body: unknown, cookie?: string) =>
+export const reply = (status: number, body: unknown, cookie?: string) =>
   Response.json(body, {
     status,
     headers: {
@@ -58,7 +58,7 @@ function readSessionToken(request: Request) {
     ?.slice(SESSION_COOKIE.length + 1);
 }
 
-async function getUser(request: Request, env: Env) {
+export async function getUser(request: Request, env: Env) {
   const token = readSessionToken(request);
   if (!token) return null;
   return env.DB.prepare(
@@ -70,7 +70,7 @@ async function getUser(request: Request, env: Env) {
     .first<User>();
 }
 
-async function parseBody<T>(request: Request, schema: z.ZodType<T>) {
+export async function parseBody<T>(request: Request, schema: z.ZodType<T>) {
   const body = await request.json().catch(() => undefined);
   return schema.safeParse(body).data;
 }
@@ -222,11 +222,7 @@ export const isAccountPath = (pathname: string) =>
   pathname === "/api/me" || pathname.startsWith("/api/auth/");
 
 export async function handleAccount(request: Request, env: Env) {
-  const { origin, pathname } = new URL(request.url);
-
-  if (request.method !== "GET" && request.headers.get("Origin") !== origin) {
-    return reply(403, { error: "Cross-site request refused." });
-  }
+  const { pathname } = new URL(request.url);
 
   switch (`${request.method} ${pathname}`) {
     case "POST /api/auth/link":

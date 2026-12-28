@@ -15,7 +15,7 @@ type ApiOverrides = {
    * Return undefined to fall through to the scenario's data. */
   api?: () => Response | undefined | Promise<Response | undefined>;
   changelog?: () => Response | Promise<Response>;
-  /** Answer /api/me and /api/auth/*. Signed out by default. */
+  /** Answer /api/me, /api/auth/* and /api/saves. Signed out by default. */
   account?: (request: string, body: unknown) => Response;
 };
 
@@ -38,7 +38,7 @@ export function renderApp(scenario: Scenario, overrides: ApiOverrides = {}) {
       if (url.endsWith("/changelog.md")) {
         return overrides.changelog?.() ?? new Response(changelogMarkdown);
       }
-      if (url === "/api/me" || url.startsWith("/api/auth/")) {
+      if (/^\/api\/(me|auth|saves)\b/.test(url)) {
         const body = init?.body ? JSON.parse(String(init.body)) : undefined;
         return (
           overrides.account?.(`${init?.method ?? "GET"} ${url}`, body) ??

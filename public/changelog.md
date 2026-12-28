@@ -1,3 +1,9 @@
+### 2026-12-25
+
+- Save your simulated season and share it. "Save & share" gives you a public link that keeps your prediction exactly as you made it, even after the real races are run.
+- Saving needs an account. There's no password: enter your email and open the link we send you.
+- Pick an optional username to sign your predictions. Your saves are listed in your account, where you can delete them.
+
 ### 2026-12-18
 
 - A fresh look for the whole app. Standings read like a broadcast timing tower, with each team's colour, the gap to the leader and the title trophy on every row. The top 5 show by default; expand to see everyone.

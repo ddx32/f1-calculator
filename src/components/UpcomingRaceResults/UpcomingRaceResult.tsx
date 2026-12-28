@@ -5,6 +5,7 @@ import {
   UpcomingRaceResult as UpcomingRaceResultType,
 } from "../../types/entities";
 import { Chevron } from "../common/Chevron";
+import { FinishingOrder } from "./FinishingOrder";
 import { RaceResultEditor } from "./RaceResultEditor/RaceResultEditor";
 
 export function UpcomingRaceResult({
@@ -14,7 +15,8 @@ export function UpcomingRaceResult({
   toggleExpanded,
 }: {
   raceResult: UpcomingRaceResultType;
-  setRaceResult: (result: UpcomingRaceResultType) => void;
+  /** Leave out to show the result read-only. */
+  setRaceResult?: (result: UpcomingRaceResultType) => void;
   expanded: boolean;
   toggleExpanded: () => void;
 }) {
@@ -94,12 +96,15 @@ export function UpcomingRaceResult({
         <Chevron expanded={expanded} />
       </button>
 
-      {expanded && (
-        <RaceResultEditor
-          raceResult={raceResult}
-          setRaceResult={setRaceResult}
-        />
-      )}
+      {expanded &&
+        (setRaceResult ? (
+          <RaceResultEditor
+            raceResult={raceResult}
+            setRaceResult={setRaceResult}
+          />
+        ) : (
+          <FinishingOrder raceResult={raceResult} />
+        ))}
     </div>
   );
 }
