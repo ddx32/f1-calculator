@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
@@ -645,7 +645,8 @@ describe("saving and sharing", () => {
   // jsdom can't draw; the drawing itself is checked in a browser.
   beforeEach(() => {
     const context = new Proxy({} as Record<string, unknown>, {
-      get: (target, key) => target[String(key)] ?? (() => ({ width: 0 })),
+      get: (target, key) =>
+        target[String(key)] ?? (() => ({ width: 0, addColorStop() {} })),
     });
     const canvas = HTMLCanvasElement.prototype;
     vi.spyOn(canvas, "getContext").mockReturnValue(context as never);
@@ -689,15 +690,29 @@ describe("saving and sharing", () => {
     expect(upload[0]).toBe(`/api/saves/${ID}/image`);
     expect(JSON.parse(String(upload[1]!.body))).toEqual({ image: "UE5H" });
 
-    const image = await screen.findByRole("img", { name: /^Landscape image/ });
-    expect(image.getAttribute("src")).toBe("blob:image");
-    await user.click(screen.getByLabelText("Story"));
-    await screen.findByRole("img", { name: "Story image: My prediction" });
+    // Both formats are drawn, and the share buttons follow the chosen one.
     expect(
+      await screen.findByRole("img", { name: "Story image: My prediction" }),
+    ).toBeTruthy();
+    const download = () =>
       screen
         .getByRole("link", { name: "Download image" })
-        .getAttribute("download"),
-    ).toBe("f1-prediction-story.png");
+        .getAttribute("download");
+    expect(download()).toBe("f1-prediction-story-tower.png");
+    await user.click(screen.getByRole("button", { name: "Next format" }));
+    await user.click(screen.getByRole("button", { name: "Livery" }));
+    await waitFor(() =>
+      expect(download()).toBe("f1-prediction-square-livery.png"),
+    );
+
+    const post = new URL(
+      screen.getByRole<HTMLAnchorElement>("link", { name: "X" }).href,
+    );
+    expect(post.searchParams.get("text")).toBe("My prediction");
+    expect(post.searchParams.get("url")).toBe(link.value);
+    // No share sheet here, so the image is downloaded for Instagram.
+    await user.click(screen.getByRole("button", { name: "Instagram" }));
+    expect(screen.getByText(/^Image downloaded/)).toBeTruthy();
     unmount();
 
     window.history.replaceState(null, "", `/s/${ID}`);

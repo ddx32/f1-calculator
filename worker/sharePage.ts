@@ -15,14 +15,15 @@ function previewTags(url: URL, title: string, hasImage: boolean) {
     "og:url": page,
     ...(hasImage && {
       "og:image": `${page}/image.png`,
-      "og:image:width": "1200",
-      "og:image:height": "630",
+      "og:image:width": "1080",
+      "og:image:height": "1080",
       "og:image:alt": `Projected standings: ${title}`,
     }),
   };
   return [
     `<meta name="robots" content="noindex">`,
-    `<meta name="twitter:card" content="${hasImage ? "summary_large_image" : "summary"}">`,
+    // The large card would crop a square image.
+    `<meta name="twitter:card" content="summary">`,
     ...Object.entries(og).map(
       ([property, content]) =>
         `<meta property="${property}" content="${escapeHtml(content)}">`,

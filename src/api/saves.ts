@@ -34,7 +34,7 @@ export const createSave = (title: string, source: SnapshotSource) =>
 /** The image that link previews show. The save works without it. */
 export async function addSaveImage(id: string, data: ShareImageData) {
   try {
-    const canvas = await drawShareImage("landscape", data);
+    const canvas = await drawShareImage("square", "tower", data);
     const image = canvas.toDataURL("image/png").split(",")[1];
     const { error } = await send("PUT", `/api/saves/${id}/image`, { image });
     if (error) throw new Error(error);

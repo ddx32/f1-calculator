@@ -9,8 +9,8 @@ const MAX_BODY_BYTES = 150_000;
 // A 300 KB image as base64, plus the JSON around it.
 const MAX_IMAGE_BODY_BYTES = 400_100;
 
-// How every 1200×630 PNG starts, in base64: signature, IHDR, width, height.
-const PNG_START = btoa("\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\x04\xb0\0\0\x02\x76");
+// How every 1080×1080 PNG starts, in base64: signature, IHDR, width, height.
+const PNG_START = btoa("\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\x04\x38\0\0\x04\x38");
 const ImageRequest = z.object({
   image: z
     .string()

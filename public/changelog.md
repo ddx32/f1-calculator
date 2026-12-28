@@ -1,7 +1,8 @@
 ### 2026-12-28
 
-- Share your prediction as an image. Download it in landscape, square or story format, or send it straight from your phone.
-- Links to saved predictions now show a preview card with the projected standings when you post them.
+- Share your prediction as an image: a story with every constructor, or a square post. Swipe between them and pick one of four styles.
+- Post it to Instagram, X, Threads, Bluesky, Facebook, WhatsApp or Reddit with one button each.
+- Links to saved predictions now show a preview card when you post them.
 
 ### 2026-12-25
 

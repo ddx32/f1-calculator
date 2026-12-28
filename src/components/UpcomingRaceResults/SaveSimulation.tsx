@@ -34,7 +34,7 @@ function SaveForm() {
   if (saved) {
     return (
       <div className={stack}>
-        <p role="status">Saved. Anyone with this link can see it:</p>
+        <p role="status">Saved. Anyone with the link below can see it.</p>
         <SharePanel id={saved.id} data={saved.image} />
         <p className={hint}>
           Later changes to your simulation don&apos;t affect it. You can delete

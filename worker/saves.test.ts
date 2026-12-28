@@ -188,7 +188,7 @@ test("deleting the account deletes its saves", async () => {
 });
 
 /** A PNG header of the given size, padded to look like a small file. */
-function png(width = 1200, height = 630) {
+function png(width = 1080, height = 1080) {
   const bytes = Buffer.alloc(300, 7);
   bytes.write("\x89PNG\r\n\x1a\n\0\0\0\rIHDR", 0, "latin1");
   bytes.writeUInt32BE(width, 16);
@@ -217,7 +217,7 @@ test("serves the preview image exactly as uploaded, once", async () => {
   expect((await call("GET", path)).status).toBe(404);
 });
 
-test("rejects images that aren't the owner's, a 1200×630 PNG, or small", async () => {
+test("rejects images that aren't the owner's, a square PNG, or small", async () => {
   const cookie = await signIn("fan@example.com");
   const other = await signIn("other@example.com");
   const id = await saveOne(cookie);
@@ -227,7 +227,7 @@ test("rejects images that aren't the owner's, a 1200×630 PNG, or small", async 
 
   expect((await addImage(undefined, id, valid)).status).toBe(401);
   expect(await status(valid, other)).toBe(404);
-  expect(await status(png(1080, 1080).toString("base64"))).toBe(400);
+  expect(await status(png(1200, 630).toString("base64"))).toBe(400);
   expect(await status(btoa("<svg onload=alert(1)>"))).toBe(400);
   expect(await status(`${valid.slice(0, 40)}<script>`)).toBe(400);
   expect(await status(valid + "A".repeat(400_100))).toBe(413);

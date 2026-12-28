@@ -11,9 +11,8 @@ import { getStandingsWithTitleChance } from "./getTitleChance";
 import { getStandingsAfterRounds } from "./standings";
 
 export const SHARE_FORMATS = {
-  landscape: { label: "Landscape", width: 1200, height: 630 },
-  square: { label: "Square", width: 1080, height: 1080 },
   story: { label: "Story", width: 1080, height: 1920 },
+  square: { label: "Square", width: 1080, height: 1080 },
 } as const;
 export type ShareFormat = keyof typeof SHARE_FORMATS;
 
@@ -89,8 +88,166 @@ export function getShareImageData(
 }
 
 const WHITE = "#FFFFFF";
-const GRAY = "#B4B4B4";
+const BLACK = "#000000";
 const GOLD = "#E1A500";
+
+type Box = { x: number; y: number; width: number; height: number };
+
+type Style = {
+  label: string;
+  /** CSS background for the style's button. */
+  swatch: string;
+  text: string;
+  muted: string;
+  accent: string;
+  /** The leader's team colour is there to tint it. */
+  drawBackground: (
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    leaderColor: string,
+  ) => void;
+  /** Draws a row without its text, and returns the text colours. */
+  drawRow: (
+    ctx: CanvasRenderingContext2D,
+    row: Row,
+    box: Box,
+  ) => { text: string; accent: string };
+};
+
+function fill(
+  ctx: CanvasRenderingContext2D,
+  color: string | CanvasGradient,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, width, height);
+}
+
+/** Black or white, whichever reads better on a #RRGGBB background. */
+export function getReadableColor(background: string) {
+  const [red, green, blue] = [1, 3, 5].map((start) => {
+    const channel = parseInt(background.slice(start, start + 2), 16) / 255;
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  return luminance > 0.179 ? BLACK : WHITE;
+}
+
+const defineStyles = <T extends string>(styles: Record<T, Style>) => styles;
+
+export const SHARE_STYLES = defineStyles({
+  tower: {
+    label: "Timing tower",
+    swatch: "linear-gradient(#E1A500 20%, #313131 20%)",
+    text: WHITE,
+    muted: "#B4B4B4",
+    accent: GOLD,
+    drawBackground(ctx, width, height) {
+      fill(ctx, "#171717", 0, 0, width, height);
+      fill(ctx, GOLD, 0, 0, width, 16);
+    },
+    drawRow(ctx, row, { x, y, width, height }) {
+      fill(ctx, row.isChampion ? "#4A3C16" : "#313131", x, y, width, height);
+      fill(ctx, row.color, x + height, y, 8, height);
+      return { text: WHITE, accent: row.isChampion ? GOLD : WHITE };
+    },
+  },
+  livery: {
+    label: "Livery",
+    swatch: "linear-gradient(105deg, #D8291B 50%, #FF9800 50%)",
+    text: WHITE,
+    muted: "#C9CCD6",
+    accent: WHITE,
+    drawBackground(ctx, width, height, leaderColor) {
+      fill(ctx, "#10131C", 0, 0, width, height);
+      // Speed stripes in the leader's colour, in the top corner.
+      ctx.fillStyle = leaderColor;
+      [0, 90, 150].forEach((offset, index) => {
+        const stripe = 60 - index * 20;
+        ctx.beginPath();
+        ctx.moveTo(width - 40 - offset, 0);
+        ctx.lineTo(width - 40 - offset + stripe, 0);
+        ctx.lineTo(width - 40 - offset + stripe - 14, 44);
+        ctx.lineTo(width - 40 - offset - 14, 44);
+        ctx.fill();
+      });
+    },
+    drawRow(ctx, row, { x, y, width, height }) {
+      const slant = height * 0.25;
+      ctx.fillStyle = row.color;
+      ctx.beginPath();
+      ctx.moveTo(x + slant, y);
+      ctx.lineTo(x + width, y);
+      ctx.lineTo(x + width - slant, y + height);
+      ctx.lineTo(x, y + height);
+      ctx.fill();
+      const color = getReadableColor(row.color);
+      return { text: color, accent: color };
+    },
+  },
+  spotlight: {
+    label: "Spotlight",
+    swatch: "radial-gradient(circle at 50% 0, #3671C6, #07090F 75%)",
+    text: WHITE,
+    muted: "#C4C8D2",
+    accent: WHITE,
+    drawBackground(ctx, width, height, leaderColor) {
+      fill(ctx, "#07090F", 0, 0, width, height);
+      const glow = ctx.createRadialGradient(
+        width / 2,
+        0,
+        0,
+        width / 2,
+        0,
+        height * 0.8,
+      );
+      glow.addColorStop(0, `${leaderColor}B0`);
+      glow.addColorStop(1, `${leaderColor}00`);
+      fill(ctx, glow, 0, 0, width, height);
+    },
+    drawRow(ctx, row, { x, y, width, height }) {
+      ctx.fillStyle = row.isChampion ? WHITE : "#FFFFFF1F";
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height, height / 2);
+      ctx.fill();
+      ctx.fillStyle = row.color;
+      ctx.beginPath();
+      ctx.arc(x + height + 4, y + height / 2, height * 0.13, 0, 2 * Math.PI);
+      ctx.fill();
+      const color = row.isChampion ? BLACK : WHITE;
+      return { text: color, accent: color };
+    },
+  },
+  print: {
+    label: "Print",
+    swatch: "linear-gradient(#141414 20%, #F3EFE6 20%)",
+    text: "#141414",
+    muted: "#5C574C",
+    accent: "#B3261E",
+    drawBackground(ctx, width, height) {
+      fill(ctx, "#F3EFE6", 0, 0, width, height);
+      fill(ctx, "#141414", MARGIN, 20, CONTENT_WIDTH, 8);
+    },
+    drawRow(ctx, row, { x, y, width, height }) {
+      if (row.isChampion) fill(ctx, "#141414", x, y, width, height);
+      else fill(ctx, "#CFC8B8", x, y + height, width, 2);
+      fill(ctx, row.color, x + height, y + height * 0.2, 12, height * 0.6);
+      const color = row.isChampion ? "#F3EFE6" : "#141414";
+      return { text: color, accent: color };
+    },
+  },
+});
+export type ShareStyle = keyof typeof SHARE_STYLES;
+
+const MARGIN = 64;
+const CONTENT_WIDTH = 1080 - 2 * MARGIN;
+const ROW_GAP = 4;
 
 const getFont = (size: number, bold: boolean) =>
   `${bold ? 700 : 400} ${size}px "Chakra Petch", sans-serif`;
@@ -104,12 +261,12 @@ function drawText(
   options: {
     size: number;
     maxWidth: number;
-    color?: string;
+    color: string;
     bold?: boolean;
     align?: CanvasTextAlign;
   },
 ) {
-  const { maxWidth, color = WHITE, bold = false, align = "left" } = options;
+  const { maxWidth, color, bold = false, align = "left" } = options;
   const setSize = (size: number) => {
     ctx.font = getFont(size, bold);
   };
@@ -136,79 +293,87 @@ function drawText(
   return ctx.measureText(shown).width;
 }
 
-/** A heading with standings rows under it. Text sizes follow the row height. */
+/** A heading, centred on y, with rows under it. Returns where the rows end. */
 function drawTable(
   ctx: CanvasRenderingContext2D,
+  style: Style,
   heading: string,
   rows: Row[],
-  box: { x: number; y: number; width: number; rowHeight: number },
+  layout: { y: number; headingSize: number; rowHeight: number },
 ) {
-  const { x, y, width, rowHeight } = box;
-  const size = Math.round(rowHeight * 0.48);
+  const { y, headingSize, rowHeight } = layout;
+  const x = MARGIN;
+  const width = CONTENT_WIDTH;
+  const size = Math.round(rowHeight * 0.52);
+  const padding = rowHeight * 0.4;
   drawText(ctx, heading, x, y, {
-    size: Math.round(size * 0.9),
+    size: headingSize,
     maxWidth: width,
-    color: GRAY,
+    color: style.muted,
   });
+  const firstRow = y + headingSize;
 
   rows.forEach((row, index) => {
-    const top = y + size * 0.9 + index * (rowHeight + 4);
+    const top = firstRow + index * (rowHeight + ROW_GAP);
     const middle = top + rowHeight / 2;
-    ctx.fillStyle = row.isChampion ? "#4A3C16" : "#313131";
-    ctx.fillRect(x, top, width, rowHeight);
-    ctx.fillStyle = row.color;
-    ctx.fillRect(x + rowHeight, top, 8, rowHeight);
+    const { text, accent } = style.drawRow(ctx, row, {
+      x,
+      y: top,
+      width,
+      height: rowHeight,
+    });
 
-    const color = row.isChampion ? GOLD : WHITE;
     drawText(ctx, String(index + 1), x + rowHeight / 2, middle, {
       size,
       maxWidth: rowHeight,
-      color,
+      color: accent,
       bold: true,
       align: "center",
     });
-    let right = x + width - rowHeight * 0.35;
+    let right = x + width - padding;
     right -= drawText(ctx, String(row.points), right, middle, {
       size,
       maxWidth: width / 4,
-      color,
+      color: accent,
       bold: true,
       align: "right",
     });
-    right -= rowHeight * 0.35;
+    right -= padding;
     if (row.isChampion) {
       right -= drawText(ctx, "CHAMPION", right, middle, {
         size: Math.round(size * 0.6),
         maxWidth: width / 4,
-        color,
+        color: accent,
         bold: true,
         align: "right",
       });
-      right -= rowHeight * 0.35;
+      right -= padding;
     }
-    const left = x + rowHeight + 8 + rowHeight * 0.35;
+    const left = x + rowHeight + 12 + padding;
     const maxWidth = right - left;
     ctx.font = getFont(size, true);
     const fits = ctx.measureText(row.name).width <= maxWidth;
     drawText(ctx, fits ? row.name : row.shortName, left, middle, {
       size,
       maxWidth,
+      color: text,
       bold: true,
     });
   });
+  return firstRow + rows.length * (rowHeight + ROW_GAP);
 }
 
 /** One big line if it fits, or two smaller ones around the same middle. */
 function drawTitle(
   ctx: CanvasRenderingContext2D,
   title: string,
-  x: number,
   y: number,
-  maxWidth: number,
+  color: string,
 ) {
+  const options = { maxWidth: CONTENT_WIDTH, color, bold: true };
   ctx.font = getFont(52, true);
-  if (ctx.measureText(title).width <= maxWidth) {
-    drawText(ctx, title, x, y, { size: 68, maxWidth, bold: true });
+  if (ctx.measureText(title).width <= CONTENT_WIDTH) {
+    drawText(ctx, title, MARGIN, y, { size: 68, ...options });
     return;
   }
   const size = 48;
@@ -217,26 +382,26 @@ function drawTitle(
   let count = words.length - 1;
   while (
     count > 1 &&
-    ctx.measureText(words.slice(0, count).join(" ")).width > maxWidth
+    ctx.measureText(words.slice(0, count).join(" ")).width > CONTENT_WIDTH
   ) {
     count--;
   }
   [words.slice(0, count), words.slice(count)].forEach((line, index) =>
-    drawText(ctx, line.join(" "), x, y - 34 + index * 56, {
+    drawText(ctx, line.join(" "), MARGIN, y - 34 + index * 56, {
       size,
-      maxWidth,
-      bold: true,
+      ...options,
     }),
   );
 }
 
 export async function drawShareImage(
   format: ShareFormat,
+  styleName: ShareStyle,
   data: ShareImageData,
 ): Promise<HTMLCanvasElement> {
   const { width, height } = SHARE_FORMATS[format];
+  const style: Style = SHARE_STYLES[styleName];
   const { title, detail, drivers, constructors } = data;
-  const isLandscape = format === "landscape";
 
   // Canvas doesn't wait for web fonts. Without them it uses a system font.
   const text = JSON.stringify(data);
@@ -252,58 +417,64 @@ export async function drawShareImage(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas is unavailable");
   ctx.textBaseline = "middle";
+  style.drawBackground(ctx, width, height, drivers[0].color);
 
-  ctx.fillStyle = "#171717";
-  ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = GOLD;
-  ctx.fillRect(0, 0, width, isLandscape ? 10 : 16);
+  // Apps cover roughly the top and bottom 250 pixels of a story.
+  const top = format === "story" ? 180 : 0;
+  drawTitle(ctx, title, top + 116, style.text);
+  drawText(ctx, detail, MARGIN, top + 200, {
+    size: 34,
+    maxWidth: CONTENT_WIDTH,
+    color: style.muted,
+  });
 
-  const margin = isLandscape ? 48 : 64;
-  const inner = width - 2 * margin;
-  // A story is the square layout, centred where apps don't cover it.
-  const top =
-    format === "story" ? (height - SHARE_FORMATS.square.height) / 2 : 0;
-
-  if (isLandscape) {
-    drawText(ctx, title, margin, 72, { size: 52, maxWidth: inner, bold: true });
-    drawText(ctx, detail, margin, 124, {
-      size: 26,
-      maxWidth: inner,
-      color: GRAY,
+  let footer: number;
+  if (format === "story") {
+    const topDrivers = drivers.slice(0, 5);
+    const teams = constructors.slice(0, 12);
+    footer = 1650;
+    const headingSize = 34;
+    const firstHeading = top + 278;
+    const betweenTables = 40;
+    const rowSpace =
+      footer - 50 - firstHeading - 2 * headingSize - betweenTables;
+    const rowHeight = Math.min(
+      76,
+      Math.floor(rowSpace / (topDrivers.length + teams.length)) - ROW_GAP,
+    );
+    const end = drawTable(ctx, style, "Drivers", topDrivers, {
+      y: firstHeading,
+      headingSize,
+      rowHeight,
     });
-    const box = { y: 184, width: (inner - 32) / 2, rowHeight: 62 };
-    drawTable(ctx, "Drivers", drivers.slice(0, 5), { ...box, x: margin });
-    drawTable(ctx, "Constructors", constructors.slice(0, 5), {
-      ...box,
-      x: margin + box.width + 32,
+    drawTable(ctx, style, "Constructors", teams, {
+      y: end + betweenTables,
+      headingSize,
+      rowHeight,
     });
   } else {
-    drawTitle(ctx, title, margin, top + 116, inner);
-    drawText(ctx, detail, margin, top + 200, {
-      size: 34,
-      maxWidth: inner,
-      color: GRAY,
+    footer = 990;
+    const layout = { headingSize: 44, rowHeight: 104 };
+    drawTable(ctx, style, "Drivers", drivers.slice(0, 3), {
+      ...layout,
+      y: 294,
     });
-    const box = { x: margin, width: inner, rowHeight: 104 };
-    drawTable(ctx, "Drivers", drivers.slice(0, 3), { ...box, y: top + 294 });
-    drawTable(ctx, "Constructors", constructors.slice(0, 1), {
-      ...box,
-      y: top + 734,
+    drawTable(ctx, style, "Constructors", constructors.slice(0, 1), {
+      ...layout,
+      y: 730,
     });
   }
 
-  const footer = isLandscape ? height - 44 : top + 984;
-  const size = isLandscape ? 26 : 36;
-  drawText(ctx, "f1calculator.com", margin, footer, {
-    size,
-    maxWidth: inner / 2,
-    color: GOLD,
+  drawText(ctx, "f1calculator.com", MARGIN, footer, {
+    size: 36,
+    maxWidth: CONTENT_WIDTH / 2,
+    color: style.accent,
     bold: true,
   });
-  drawText(ctx, "A fan's prediction", width - margin, footer, {
-    size,
-    maxWidth: inner / 2,
-    color: GRAY,
+  drawText(ctx, "A fan's prediction", width - MARGIN, footer, {
+    size: 36,
+    maxWidth: CONTENT_WIDTH / 2,
+    color: style.muted,
     align: "right",
   });
   return canvas;

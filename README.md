@@ -105,8 +105,8 @@ tells browsers to cache them for 25 minutes. This keeps traffic to the community
 simulated finishing orders. `src/services/snapshot.ts` defines it for both the app and the Worker, which rejects
 snapshots that don't add up. The public page, `/s/<id>`, recomputes the projected standings from the snapshot.
 
-`src/services/shareImage.ts` draws the images for social media on a canvas, in the browser. The landscape one is uploaded
-with the save. For `/s/*`, `worker/sharePage.ts` adds link preview tags to the app's page and serves that image.
+`src/services/shareImage.ts` draws the images for social media on a canvas, in the browser. There are two
+formats and four styles; the square one in the default style is uploaded with the save. For `/s/*`, `worker/sharePage.ts` adds link preview tags to the app's page and serves that image.
 
 ### Project structure
 

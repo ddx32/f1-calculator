@@ -7,7 +7,7 @@ import {
   transformDriverStandings,
   transformRaceSchedule,
 } from "../api/transforms";
-import { getShareImageData } from "./shareImage";
+import { getReadableColor, getShareImageData } from "./shareImage";
 
 test("ranks the simulated standings and marks champions only once decided", () => {
   const { drivers, constructors, schedule } = scenarios.afterRound1;
@@ -42,4 +42,9 @@ test("ranks the simulated standings and marks champions only once decided", () =
   expect(full.drivers.map((row) => row.isChampion).indexOf(true)).toBe(0);
   expect(full.drivers.filter((row) => row.isChampion)).toHaveLength(1);
   expect(full.constructors.filter((row) => row.isChampion)).toHaveLength(1);
+});
+
+test("picks readable text for light and dark team colours", () => {
+  expect(getReadableColor("#FF9800")).toBe("#000000");
+  expect(getReadableColor("#0A1248")).toBe("#FFFFFF");
 });
