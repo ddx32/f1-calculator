@@ -105,6 +105,9 @@ tells browsers to cache them for 25 minutes. This keeps traffic to the community
 simulated finishing orders. `src/services/snapshot.ts` defines it for both the app and the Worker, which rejects
 snapshots that don't add up. The public page, `/s/<id>`, recomputes the projected standings from the snapshot.
 
+`src/services/shareImage.ts` draws the images for social media on a canvas, in the browser. The landscape one is uploaded
+with the save. For `/s/*`, `worker/sharePage.ts` adds link preview tags to the app's page and serves that image.
+
 ### Project structure
 
 ```
@@ -137,7 +140,7 @@ The tests in `worker/` call the Worker directly, with a real in-memory D1 databa
 ## Deployment
 
 Cloudflare Workers Builds deploys the `main` branch: it runs `pnpm build`, then `wrangler deploy`. `wrangler.toml` serves
-`build/` as static assets and runs the Worker only for `/api/*`. Other branches are deployed with `wrangler
+`build/` as static assets and runs the Worker only for `/api/*` and `/s/*`. Other branches are deployed with `wrangler
 preview` and get a preview URL.
 
 Wrangler doesn't apply database migrations on deploy. Run `pnpm wrangler d1 migrations apply DB --remote` before merging

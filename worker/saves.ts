@@ -6,6 +6,17 @@ import { getUser, now, parseBody, reply, toHex } from "./account";
 const MAX_SAVES_PER_USER = 20;
 // A full season is around 50 KB.
 const MAX_BODY_BYTES = 150_000;
+// A 300 KB image as base64, plus the JSON around it.
+const MAX_IMAGE_BODY_BYTES = 400_100;
+
+// How every 1200×630 PNG starts, in base64: signature, IHDR, width, height.
+const PNG_START = btoa("\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\x04\xb0\0\0\x02\x76");
+const ImageRequest = z.object({
+  image: z
+    .string()
+    .startsWith(PNG_START)
+    .regex(/^[A-Za-z0-9+/]+={0,2}$/),
+});
 
 const SaveRequest = z.object({
   title: z.string().trim().min(1).max(80),
@@ -19,13 +30,15 @@ const SaveRequest = z.object({
   }),
 });
 
+/** The runtime holds the body to its declared length. */
+const isWithin = (request: Request, maxBytes: number) =>
+  Number(request.headers.get("Content-Length") ?? Infinity) <= maxBytes;
+
 async function createSave(request: Request, env: Env) {
   const user = await getUser(request, env);
   if (!user) return reply(401, { error: "Sign in to save." });
 
-  // The runtime holds the body to its declared length.
-  const length = Number(request.headers.get("Content-Length") ?? Infinity);
-  if (!(length <= MAX_BODY_BYTES)) {
+  if (!isWithin(request, MAX_BODY_BYTES)) {
     return reply(413, { error: "This simulation is too large to save." });
   }
   const body = await parseBody(request, SaveRequest);
@@ -79,6 +92,24 @@ async function readSave(env: Env, id: string) {
   return reply(200, { ...save, snapshot: JSON.parse(save.snapshot) });
 }
 
+/** Drawn in the browser when saving. Like the rest of a save, it's set once. */
+async function addImage(request: Request, env: Env, id: string) {
+  const user = await getUser(request, env);
+  if (!user) return reply(401, { error: "Sign in first." });
+  if (!isWithin(request, MAX_IMAGE_BODY_BYTES)) {
+    return reply(413, { error: "This image is too large." });
+  }
+  const body = await parseBody(request, ImageRequest);
+  if (!body) return reply(400, { error: "This image can't be used." });
+
+  const { meta } = await env.DB.prepare(
+    "UPDATE saves SET image = ? WHERE id = ? AND user_id = ? AND image IS NULL",
+  )
+    .bind(body.image, id, user.id)
+    .run();
+  return meta.changes ? reply(200, {}) : reply(404, { error: "Not found." });
+}
+
 async function deleteSave(request: Request, env: Env, id: string) {
   const user = await getUser(request, env);
   if (!user) return reply(401, { error: "Sign in first." });
@@ -94,7 +125,14 @@ export const isSavesPath = (pathname: string) =>
   pathname === "/api/saves" || pathname.startsWith("/api/saves/");
 
 export async function handleSaves(request: Request, env: Env) {
-  const id = new URL(request.url).pathname.slice("/api/saves/".length);
+  const [id, part, ...rest] = new URL(request.url).pathname
+    .slice("/api/saves/".length)
+    .split("/");
+  if (part !== undefined) {
+    return part === "image" && !rest.length && request.method === "PUT"
+      ? addImage(request, env, id)
+      : reply(404, { error: "Not found." });
+  }
 
   if (!id && request.method === "POST") return createSave(request, env);
   if (!id && request.method === "GET") return listSaves(request, env);

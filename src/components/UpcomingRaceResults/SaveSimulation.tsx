@@ -1,13 +1,14 @@
 import { SubmitEvent, useRef, useState } from "react";
 
 import { css } from "../../../styled-system/css";
-import { createSave } from "../../api/saves";
+import { addSaveImage, createSave } from "../../api/saves";
+import { getShareImageData, ShareImageData } from "../../services/shareImage";
 import { storeDraft } from "../../services/snapshot";
 import { useStore } from "../../store";
 import { RaceType } from "../../types/entities";
 import { Dialog } from "../common/Dialog";
 import { button, hint, input, stack } from "../common/formStyles";
-import { ShareLink } from "../common/ShareLink";
+import { SharePanel } from "../common/SharePanel";
 import { SignInForm } from "../common/SignInForm";
 import { useAction } from "../common/useAction";
 
@@ -24,16 +25,17 @@ function SaveForm() {
         }`.slice(0, 80)
       : "",
   );
-  const [savedId, setSavedId] = useState<string>();
+  const eventSchedule = useStore((s) => s.eventSchedule);
+  const [saved, setSaved] = useState<{ id: string; image: ShareImageData }>();
   const { run, isPending, errorMessage } = useAction();
 
   if (!driverStandings || !constructorStandings || !raceSchedule) return null;
 
-  if (savedId) {
+  if (saved) {
     return (
       <div className={stack}>
         <p role="status">Saved. Anyone with this link can see it:</p>
-        <ShareLink id={savedId} />
+        <SharePanel id={saved.id} data={saved.image} />
         <p className={hint}>
           Later changes to your simulation don&apos;t affect it. You can delete
           it from your account.
@@ -52,7 +54,17 @@ function SaveForm() {
           raceSchedule,
           upcomingRaceResultList,
         }),
-      ({ id }) => setSavedId(id),
+      async ({ id }) => {
+        const image = getShareImageData(title.trim(), {
+          eventSchedule,
+          driverStandings: driverStandings.DriverStandings ?? [],
+          constructorStandings: constructorStandings.ConstructorStandings ?? [],
+          upcomingRaceResultList,
+        });
+        // Before showing the link, so its first preview has the image.
+        await addSaveImage(id, image);
+        setSaved({ id, image });
+      },
     );
   };
 

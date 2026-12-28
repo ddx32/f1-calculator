@@ -1,5 +1,5 @@
 import { screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
   offSeason,
@@ -642,6 +642,19 @@ describe("saving and sharing", () => {
     };
   }
 
+  // jsdom can't draw; the drawing itself is checked in a browser.
+  beforeEach(() => {
+    const context = new Proxy({} as Record<string, unknown>, {
+      get: (target, key) => target[String(key)] ?? (() => ({ width: 0 })),
+    });
+    const canvas = HTMLCanvasElement.prototype;
+    vi.spyOn(canvas, "getContext").mockReturnValue(context as never);
+    vi.spyOn(canvas, "toDataURL").mockReturnValue("data:image/png;base64,UE5H");
+    vi.spyOn(canvas, "toBlob").mockImplementation((done) => done(new Blob()));
+    URL.createObjectURL = () => "blob:image";
+    URL.revokeObjectURL = () => {};
+  });
+
   const openSave = () => screen.getByRole("button", { name: "Save & share" });
 
   afterEach(() => {
@@ -651,7 +664,9 @@ describe("saving and sharing", () => {
 
   test("a saved simulation looks the same on its public page", async () => {
     const account = fakeSaves();
-    const { user, unmount } = renderApp(scenarios.afterRound1, { account });
+    const { user, unmount, fetchMock } = renderApp(scenarios.afterRound1, {
+      account,
+    });
     await loaded();
     expect(screen.queryByRole("button", { name: "Save & share" })).toBeNull();
 
@@ -668,6 +683,21 @@ describe("saving and sharing", () => {
     await user.click(screen.getByRole("button", { name: /get a link/ }));
     const link = await screen.findByLabelText<HTMLInputElement>("Public link");
     expect(new URL(link.value).pathname).toBe(`/s/${ID}`);
+    const upload = fetchMock.mock.calls.find(
+      ([, init]) => init?.method === "PUT",
+    )!;
+    expect(upload[0]).toBe(`/api/saves/${ID}/image`);
+    expect(JSON.parse(String(upload[1]!.body))).toEqual({ image: "UE5H" });
+
+    const image = await screen.findByRole("img", { name: /^Landscape image/ });
+    expect(image.getAttribute("src")).toBe("blob:image");
+    await user.click(screen.getByLabelText("Story"));
+    await screen.findByRole("img", { name: "Story image: My prediction" });
+    expect(
+      screen
+        .getByRole("link", { name: "Download image" })
+        .getAttribute("download"),
+    ).toBe("f1-prediction-story.png");
     unmount();
 
     window.history.replaceState(null, "", `/s/${ID}`);

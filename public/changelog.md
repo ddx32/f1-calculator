@@ -1,3 +1,8 @@
+### 2026-12-28
+
+- Share your prediction as an image. Download it in landscape, square or story format, or send it straight from your phone.
+- Links to saved predictions now show a preview card with the projected standings when you post them.
+
 ### 2026-12-25
 
 - Save your simulated season and share it. "Save & share" gives you a public link that keeps your prediction exactly as you made it, even after the real races are run.

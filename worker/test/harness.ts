@@ -17,7 +17,16 @@ export let resend: ReturnType<typeof vi.fn<typeof fetch>>;
 
 beforeAll(async () => {
   proxy = await getPlatformProxy<Env>({ persist: false });
-  env = { ...proxy.env, RESEND_API_KEY: "test-key" };
+  env = {
+    ...proxy.env,
+    RESEND_API_KEY: "test-key",
+    ASSETS: {
+      fetch: async () =>
+        new Response("<head><title>App</title></head><body></body>", {
+          headers: { "Content-Type": "text/html", ETag: '"asset"' },
+        }),
+    } as unknown as Fetcher,
+  };
   const statements = readdirSync("migrations")
     .sort()
     .map((file) => readFileSync(`migrations/${file}`, "utf8"))
