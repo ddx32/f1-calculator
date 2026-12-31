@@ -448,6 +448,11 @@ describe("editing past races", () => {
     const first = renderApp(scenarios.afterSprint);
     await loaded();
     await first.user.click(addNextRace()); // R2 Grand Prix
+    expect(
+      within(screen.getByRole("group", { name: "Sprints" }))
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["R2 Emilia Romagna Grand Prix (Sprint)"]);
     await pick(first.user, "R2 Emilia Romagna Grand Prix (Sprint)");
     // The upcoming race stays open above, so close it to edit the Sprint.
     await first.user.click(
