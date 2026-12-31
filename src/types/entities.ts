@@ -1,4 +1,4 @@
-export interface Driver {
+interface Driver {
   driverId: string;
   permanentNumber: number;
   code: string;
@@ -63,7 +63,7 @@ interface Circuit {
   };
 }
 
-export interface Race {
+interface Race {
   season: string;
   round: number;
   raceName: string;
@@ -85,7 +85,6 @@ export interface RaceTable {
 export interface RaceResult {
   Driver: Driver;
   Constructors: Constructor[];
-  fastestLap: boolean;
 }
 
 export enum RaceType {

@@ -25,13 +25,13 @@ Live at <https://f1calculator.com/>. Data comes from the [Jolpica F1 API](https:
   they keep showing the prediction as it was made. Links are short, so treat saves as public.
 - **End of season.** Once every race is run, the champions are shown alongside the final standings. Between New Year
   and the first race of a new season, last season's final standings are shown instead.
-- **What's new.** The changelog (`public/changelog.md`) is previewed above the footer and expands.
+- **What's new.** The changelog (`src/changelog.md`) is previewed above the footer and expands.
 
 ## Tech stack
 
 | Area            | Tools                                                                                                  |
 | --------------- | ------------------------------------------------------------------------------------------------------ |
-| UI              | [React 19](https://react.dev/), [dnd-kit](https://dndkit.com/) for drag and drop, `react-markdown`     |
+| UI              | [React 19](https://react.dev/), [dnd-kit](https://dndkit.com/) for drag and drop                       |
 | Styling         | [Panda CSS 2](https://panda-css.com/) (build-time CSS-in-JS with design tokens)                        |
 | State           | [Zustand 5](https://zustand.docs.pmnd.rs/)                                                             |
 | Data validation | [Zod 4](https://zod.dev/) schemas for every API response                                               |
@@ -123,7 +123,7 @@ formats and nine styles; the square one in the chosen style is uploaded with the
 worker/               Cloudflare Worker: the API proxy, accounts and saves
 migrations/           D1 database schema
 fixtures/api/         Fake API responses for the tests (a 4-round 2030 season)
-public/               Static files: changelog, images
+public/               Static files: privacy page, images
 src/
   api/                API client and response transforms
   common/             Date and calendar helpers
@@ -134,6 +134,7 @@ src/
     UpcomingRaceResults/  Simulated races and the drag-and-drop result editor
   constants/          Scoring tables, team colours and logos
   services/           Points, standings and title chance calculations
+  changelog.md        Source of "What's new", bundled at build time
   store.ts            Zustand store: loaded data and simulated races
   test/               Test setup and the renderApp helper
 ```

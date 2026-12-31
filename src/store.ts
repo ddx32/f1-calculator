@@ -66,8 +66,6 @@ interface F1Store {
   setUpcomingRaceResultList: (
     update: SetStateAction<UpcomingRaceResult[]>,
   ) => void;
-  /** undefined: not requested; "": loading; null: failed. */
-  changelog: string | null | undefined;
   /** undefined: not known yet; null: signed out. */
   user: User | null | undefined;
   /** undefined: loading; null: failed. */
@@ -75,7 +73,6 @@ interface F1Store {
   isLoading: boolean;
   isError: boolean;
   fetchAll: () => Promise<void>;
-  fetchChangelog: () => Promise<void>;
   fetchUser: () => Promise<void>;
   fetchSaves: () => Promise<void>;
   /** When the simulation loaded from this browser was last changed. The
@@ -109,7 +106,6 @@ export const useStore = create<F1Store>((set, get) => ({
     }
   },
   restoredFrom: undefined,
-  changelog: undefined,
   user: undefined,
   saves: undefined,
   isLoading: false,
@@ -156,21 +152,6 @@ export const useStore = create<F1Store>((set, get) => ({
       });
     } catch {
       set({ isLoading: false, isError: true });
-    }
-  },
-
-  fetchChangelog: async () => {
-    // Skip while loading ("") or loaded; retry after a failure (null).
-    if (typeof get().changelog === "string") return;
-    set({ changelog: "" });
-
-    try {
-      const response = await fetch("/changelog.md");
-      if (!response.ok) throw new Error(`${response.status} changelog`);
-      const text = await response.text();
-      set({ changelog: text });
-    } catch {
-      set({ changelog: null });
     }
   },
 

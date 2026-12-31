@@ -142,7 +142,7 @@ export function transformRaceResults(
   RaceEvent: RaceEvent,
   driverStandings: DriverStanding[],
 ): UpcomingRaceResult {
-  const actual = entries.map(({ Driver, Constructor, points }, index) => {
+  const actual = entries.map(({ Driver, Constructor, points }) => {
     const standing = driverStandings.find(
       (standing) => standing.Driver.driverId === Driver.driverId,
     );
@@ -151,7 +151,6 @@ export function transformRaceResults(
       Driver: standing.Driver,
       // The team they drove for in this race.
       Constructors: [Constructor],
-      fastestLap: index === 0,
       points,
     };
   });

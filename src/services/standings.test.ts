@@ -35,7 +35,6 @@ test("an edited past race swaps what each place really paid", () => {
   const entry = (s: typeof a, points: number) => ({
     Driver: s.Driver,
     Constructors: s.Constructors,
-    fastestLap: false,
     points,
   });
   const edit = (eventType: RaceType) => {

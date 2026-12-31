@@ -5,11 +5,9 @@ import mercedesSrc from "../svg/teams/mercedes.svg";
 import redbullSrc from "../svg/teams/redbull.svg";
 import { Constructor } from "../types/entities";
 
-export interface ConstructorMeta {
+interface ConstructorMeta {
   constructorId: string;
   primaryColor: string;
-  foreground?: string;
-  background?: string;
   icon?: string;
 }
 
@@ -17,29 +15,21 @@ const CONSTRUCTOR_DATA: ConstructorMeta[] = [
   {
     constructorId: "mercedes",
     primaryColor: "#00827D",
-    foreground: "#FFFFFF",
-    background: "#000000",
     icon: mercedesSrc,
   },
   {
     constructorId: "red_bull",
     primaryColor: "#3671C6",
-    background: "#0A1248",
-    foreground: "#FFFFFF",
     icon: redbullSrc,
   },
   {
     constructorId: "mclaren",
     primaryColor: "#FF9800",
-    background: "#FF9800",
-    foreground: "#FFFFFF",
     icon: mclarenSrc,
   },
   {
     constructorId: "ferrari",
     primaryColor: "#D8291B",
-    foreground: "#FFFFFF",
-    background: "#B9000D",
     icon: ferrariSrc,
   },
   {
@@ -53,8 +43,6 @@ const CONSTRUCTOR_DATA: ConstructorMeta[] = [
   {
     constructorId: "aston_martin",
     primaryColor: "#00584F",
-    background: "#00665E",
-    foreground: "#FFFFFF",
     icon: astonMartinSrc,
   },
   {
@@ -82,8 +70,6 @@ const CONSTRUCTOR_DATA: ConstructorMeta[] = [
     primaryColor: "#8D9196",
   },
 ];
-
-export default CONSTRUCTOR_DATA;
 
 export function getConstructorMeta(constructor: Constructor) {
   return CONSTRUCTOR_DATA.find(

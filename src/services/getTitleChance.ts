@@ -1,6 +1,6 @@
 import { getRemainingEventCount } from "../common/getRemainingEvents";
 import { isConstructorStanding, isDriverStanding } from "../common/typeGuards";
-import { FASTEST_LAP_POINTS, POINTS_PER_POSITION } from "../constants/scoring";
+import { POINTS_PER_POSITION } from "../constants/scoring";
 import { RaceEvent, Standing, TitleChance } from "../types/entities";
 
 function getRemainingDriverPoints(
@@ -17,14 +17,8 @@ function getRemainingDriverPoints(
     grandsPrixRemaining * POINTS_PER_POSITION.fullGrandPrix[bestPosition - 1];
   const sprintPointsRemaining =
     sprintsRemaining * POINTS_PER_POSITION.sprintRace[bestPosition - 1];
-  const fastestLapPointsRemaining =
-    bestPosition === 1 ? grandsPrixRemaining * FASTEST_LAP_POINTS : 0;
 
-  return (
-    grandsPrixPointsRemaining +
-    sprintPointsRemaining +
-    fastestLapPointsRemaining
-  );
+  return grandsPrixPointsRemaining + sprintPointsRemaining;
 }
 
 function getRemainingConstructorPoints(

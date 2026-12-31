@@ -11,7 +11,7 @@ const MRDataBaseSchema = z.looseObject({
   total: z.string(),
 });
 
-export const DriverSchema = z.looseObject({
+const DriverSchema = z.looseObject({
   driverId: z.string(),
   permanentNumber: z.string(),
   code: z.string(),
@@ -22,7 +22,7 @@ export const DriverSchema = z.looseObject({
   nationality: z.string(),
 });
 
-export const ConstructorSchema = z.looseObject({
+const ConstructorSchema = z.looseObject({
   constructorId: z.string(),
   url: z.string(),
   name: z.string(),
@@ -43,12 +43,12 @@ const CircuitSchema = z.looseObject({
   Location: LocationSchema,
 });
 
-export const TimeSchema = z.looseObject({
+const TimeSchema = z.looseObject({
   date: z.string(),
   time: z.string(),
 });
 
-export const RaceSchema = z.looseObject({
+const RaceSchema = z.looseObject({
   season: z.string(),
   round: z.string(),
   raceName: z.string(),
@@ -63,7 +63,7 @@ export const RaceSchema = z.looseObject({
   SprintQualifying: TimeSchema.optional(),
 });
 
-export const DriverStandingSchema = z.looseObject({
+const DriverStandingSchema = z.looseObject({
   position: z.string().optional(),
   positionText: z.string(),
   points: z.string(),
@@ -72,7 +72,7 @@ export const DriverStandingSchema = z.looseObject({
   Constructors: z.array(ConstructorSchema),
 });
 
-export const ConstructorStandingSchema = z.looseObject({
+const ConstructorStandingSchema = z.looseObject({
   position: z.string().optional(),
   positionText: z.string(),
   points: z.string(),
@@ -124,8 +124,6 @@ export const RaceScheduleResponseSchema = z.object({
 });
 
 // Inferred types
-export type IDriver = z.infer<typeof DriverSchema>;
-export type IConstructor = z.infer<typeof ConstructorSchema>;
 export type ITime = z.infer<typeof TimeSchema>;
 export type IRace = z.infer<typeof RaceSchema>;
 export type IDriverStanding = z.infer<typeof DriverStandingSchema>;

@@ -4,7 +4,6 @@ import { StrictMode } from "react";
 import { vi } from "vitest";
 
 import {
-  changelogMarkdown,
   emptySeason,
   raceResults,
   Scenario,
@@ -15,7 +14,6 @@ type ApiOverrides = {
   /** Replace the API's response, e.g. an error status or malformed body.
    * Return undefined to fall through to the scenario's data. */
   api?: (url: string) => Response | undefined | Promise<Response | undefined>;
-  changelog?: () => Response | Promise<Response>;
   /** Answer /api/me, /api/auth/* and /api/saves. Signed out by default. */
   account?: (request: string, body: unknown) => Response;
 };
@@ -36,9 +34,6 @@ export function renderApp(scenario: Scenario, overrides: ApiOverrides = {}) {
   const fetchMock = vi.fn(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
-      if (url.endsWith("/changelog.md")) {
-        return overrides.changelog?.() ?? new Response(changelogMarkdown);
-      }
       if (/^\/api\/(me|auth|saves)\b/.test(url)) {
         const body = init?.body ? JSON.parse(String(init.body)) : undefined;
         return (
