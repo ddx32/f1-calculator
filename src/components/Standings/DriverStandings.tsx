@@ -37,7 +37,7 @@ export function DriverStandings({
           </strong>
         </>
       ),
-      accent: getTeamColor(standing.Constructors.at(-1)),
+      accent: getTeamColor(standing.Constructors[0]),
       points: standing.points,
       titleChance: standing.titleChance,
     };

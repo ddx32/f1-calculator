@@ -105,7 +105,7 @@ export function SeasonComplete({
   ).length;
   const sprints = eventSchedule.length - grandsPrix;
 
-  const driverTeam = driverChampion.Constructors.at(-1);
+  const driverTeam = driverChampion.Constructors[0];
   const driverAccent =
     (driverTeam && getConstructorMeta(driverTeam)?.primaryColor) ?? "#E1A500";
   const constructorAccent =

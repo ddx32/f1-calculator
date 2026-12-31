@@ -201,6 +201,15 @@ describe("mid-season", () => {
     ).toBeTruthy();
   });
 
+  test("while the GP after a sprint is running, it can still be simulated", async () => {
+    renderApp({ ...scenarios.afterSprint, now: "2030-03-17T13:30:00Z" });
+    await loaded();
+
+    expect(
+      within(addNextRace()).getByText("2030 Emilia Romagna Grand Prix"),
+    ).toBeTruthy();
+  });
+
   test("title decided: the leader's row is marked champion, everyone else is out", async () => {
     renderApp(scenarios.titleDecided);
     await loaded();
@@ -232,6 +241,44 @@ describe("mid-season", () => {
     expect(
       within(addNextRace()).getByText("2030 Abu Dhabi Grand Prix"),
     ).toBeTruthy();
+  });
+});
+
+describe("drivers who changed teams", () => {
+  /** Bottas went to Ferrari and back; Antonelli left Ferrari for Mercedes. */
+  function withSwitches() {
+    const scenario = structuredClone(scenarios.afterRound1);
+    const [{ DriverStandings }] =
+      scenario.drivers.MRData.StandingsTable.StandingsLists;
+    const ferrari = DriverStandings[1].Constructors[0];
+    DriverStandings[2].Constructors.unshift(ferrari);
+    DriverStandings[3].Constructors.push(ferrari);
+    return scenario;
+  }
+
+  test("score for the team they last raced for", async () => {
+    const { user } = renderApp(withSwitches());
+    await loaded();
+    await user.click(addNextRace()); // R2 Sprint: 8, 7, 6, 5
+
+    expect(tower("Constructors")).toEqual([
+      ["Mercedes", "54"],
+      ["Ferrari", "25"],
+      ["Cadillac F1 Team", "17"],
+    ]);
+  });
+
+  test("the standings still load when that race's result doesn't", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    renderApp(withSwitches(), {
+      api: (url) =>
+        url.includes("/results/")
+          ? new Response("", { status: 500 })
+          : undefined,
+    });
+    await loaded();
+
+    expect(tower("Drivers")).toHaveLength(4);
   });
 });
 

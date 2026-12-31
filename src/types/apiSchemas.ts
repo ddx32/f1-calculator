@@ -156,3 +156,4 @@ export const RaceResultsResponseSchema = z.looseObject({
 });
 
 export type IRaceResults = z.infer<typeof RaceResultsResponseSchema>;
+export type IRaceResultEntry = z.infer<typeof ResultSchema>;

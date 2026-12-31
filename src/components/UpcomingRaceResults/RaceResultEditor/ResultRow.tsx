@@ -72,7 +72,7 @@ export function ResultRow({
           borderLeft: "0.25rem solid",
           paddingLeft: "0.5rem",
         })}
-        style={{ borderLeftColor: getTeamColor(result.Constructors.at(-1)) }}
+        style={{ borderLeftColor: getTeamColor(result.Constructors[0]) }}
       >
         {result.Driver.givenName} {result.Driver.familyName}
       </span>

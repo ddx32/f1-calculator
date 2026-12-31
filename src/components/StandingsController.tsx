@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import {
   getLastRound,
   getLastSimulatedEvent,
@@ -26,14 +24,11 @@ export function StandingsController() {
   const isLoading = useStore((s) => s.isLoading);
   const isError = useStore((s) => s.isError);
   const fetchAll = useStore((s) => s.fetchAll);
-  const restoredFrom = useStore((s) => s.restoredFrom);
 
   const upcomingRaceResultList = useStore((s) => s.upcomingRaceResultList);
   const setUpcomingRaceResultList = useStore(
     (s) => s.setUpcomingRaceResultList,
   );
-  // Read once on mount: calling new Date() during render is impure.
-  const [now] = useState(() => new Date());
   const hasRequiredData =
     raceSchedule &&
     driverStandings?.DriverStandings &&
@@ -51,12 +46,7 @@ export function StandingsController() {
     return <NoSeasonData>{NO_DATA}</NoSeasonData>;
   }
 
-  // Restored standings are from then, so later races aren't in them.
-  const lastRound = getLastRound(
-    eventSchedule,
-    driverStandings.round,
-    restoredFrom === undefined ? now : new Date(restoredFrom),
-  );
+  const lastRound = getLastRound(eventSchedule, driverStandings);
   if (!lastRound) {
     return <NoSeasonData>{NO_DATA}</NoSeasonData>;
   }

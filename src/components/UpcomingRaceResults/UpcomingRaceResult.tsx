@@ -103,7 +103,7 @@ export function UpcomingRaceResult({
                     paddingLeft: "0.35rem",
                   })}
                   style={{
-                    borderLeftColor: getTeamColor(result.Constructors.at(-1)),
+                    borderLeftColor: getTeamColor(result.Constructors[0]),
                   }}
                 >
                   {index + 1}{" "}

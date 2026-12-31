@@ -23,13 +23,13 @@ const imolaRace = {
   Sprint: new Date("2022-04-23T14:30:00Z"),
 };
 
-export const sprintRaceEvent: RaceEvent = {
+const sprintRaceEvent: RaceEvent = {
   Race: imolaRace,
   eventType: RaceType.SPRINT_RACE,
   id: "4-s",
 };
 
-export const grandPrixEvent: RaceEvent = {
+const grandPrixEvent: RaceEvent = {
   Race: imolaRace,
   eventType: RaceType.GRAND_PRIX,
   id: "4",

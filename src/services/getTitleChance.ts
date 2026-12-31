@@ -71,20 +71,6 @@ function getStandingsWithMaximumValues<T extends Standing>(
   });
 }
 
-function getTitleChance(
-  chanceOnPoints: boolean,
-  chanceOnWins: boolean,
-  isPointsTied: boolean,
-): TitleChance {
-  if (chanceOnPoints) {
-    return TitleChance.POTENTIAL;
-  } else if (isPointsTied && chanceOnWins) {
-    return TitleChance.POTENTIAL;
-  }
-
-  return TitleChance.NONE;
-}
-
 export function getStandingsWithTitleChance<T extends Standing>(
   standings: T[],
   raceSchedule: RaceEvent[],
@@ -106,23 +92,18 @@ export function getStandingsWithTitleChance<T extends Standing>(
     (standing, index) => {
       const others = standings.filter((_, listIndex) => index !== listIndex);
 
-      const chanceOnPoints = others.every((entrant) => {
-        standing.maximumPoints = standing.maximumPoints || 0;
-        return entrant.points < standing.maximumPoints;
-      });
+      const { maximumPoints = 0, maximumWins = 0 } = standing;
 
-      const isPointsTied = others.some((entrant) => {
-        return entrant.points === standing.maximumPoints;
-      });
-
-      const chanceOnWins = others.every((entrant) => {
-        standing.maximumWins = standing.maximumWins || 0;
-        return entrant.wins < standing.maximumWins;
-      });
+      // Wins only separate entrants who are level on points.
+      const canWin = others.every(
+        ({ points, wins }) =>
+          points < maximumPoints ||
+          (points === maximumPoints && wins < maximumWins),
+      );
 
       return {
         ...standing,
-        titleChance: getTitleChance(chanceOnPoints, chanceOnWins, isPointsTied),
+        titleChance: canWin ? TitleChance.POTENTIAL : TitleChance.NONE,
       };
     },
   );

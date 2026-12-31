@@ -39,7 +39,7 @@ export function FinishingOrder({
                 borderLeft: "0.25rem solid",
                 paddingLeft: "0.5rem",
               })}
-              style={{ borderLeftColor: getTeamColor(Constructors.at(-1)) }}
+              style={{ borderLeftColor: getTeamColor(Constructors[0]) }}
             >
               {Driver.givenName} {Driver.familyName}
             </span>
