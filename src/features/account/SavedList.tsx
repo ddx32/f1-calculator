@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { css } from "../../../styled-system/css";
+import { css, cx } from "../../../styled-system/css";
 import { formatUnixDate } from "../../common/formatDate";
 import { Mark } from "../../components/layout/Logo";
 import { CopyButton } from "../../components/ui/CopyButton";
@@ -29,7 +29,7 @@ const action = css({
   _focusVisible: { outlineOffset: "-2px" },
   _disabled: { opacity: 0.6 },
   "&[data-danger=ask]:hover, &[data-danger=confirm]": {
-    backgroundColor: "#B3170B",
+    backgroundColor: "danger",
     color: "white",
   },
 });
@@ -107,7 +107,7 @@ function SaveCard({ save }: { save: SaveSummary }) {
         >
           {save.title}
         </a>
-        <p className={hint} style={{ padding: "0 0.75rem 0.75rem" }}>
+        <p className={cx(hint, css({ padding: "0 0.75rem 0.75rem" }))}>
           {formatUnixDate(save.createdAt)}
         </p>
         {errorMessage && (

@@ -11,6 +11,7 @@ import { LoadError } from "../../components/layout/LoadError";
 import { LoadingLayout } from "../../components/layout/LoadingLayout";
 import { Masthead } from "../../components/layout/Masthead";
 import { NoSeasonData } from "../../components/layout/NoSeasonData";
+import { pageGrid } from "../../components/layout/pageGrid";
 import { Dialog } from "../../components/ui/Dialog";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { restoreSnapshot } from "../../services/snapshot";
@@ -143,17 +144,7 @@ export function SharedSavePage({ id }: { id: string }) {
   return (
     <>
       <Masthead />
-      <main
-        className={css({
-          display: "grid",
-          gap: "1.5rem",
-          gridTemplateColumns: "repeat(auto-fit, minmax(20rem, 1fr))",
-          alignItems: "start",
-          maxWidth: "70rem",
-          margin: "0 auto",
-          padding: "1.5rem 1rem 0",
-        })}
-      >
+      <main className={pageGrid}>
         {isError ? (
           <LoadError onRetry={retry} />
         ) : save ? (

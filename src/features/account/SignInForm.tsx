@@ -33,9 +33,9 @@ export function SignInForm() {
   };
 
   return (
-    <div className={stack}>
+    <div className={stack()}>
       {sentTo ? (
-        <div role="status" className={stack}>
+        <div role="status" className={stack()}>
           <h3 className={heading}>Your link is on its way</h3>
           <p className={css({ overflowWrap: "anywhere" })}>
             Check {sentTo} for a sign-in link. It works once and expires in 15
@@ -50,11 +50,7 @@ export function SignInForm() {
           </button>
         </div>
       ) : (
-        <form
-          onSubmit={submit}
-          className={stack}
-          style={{ alignItems: "stretch", width: "100%" }}
-        >
+        <form onSubmit={submit} className={stack({ stretch: true })}>
           <h3 className={heading}>Save and share your predictions</h3>
           <p>
             We&apos;ll email you a link that signs you in. There is no password,
@@ -63,8 +59,7 @@ export function SignInForm() {
           <label>
             Email
             <input
-              className={input}
-              style={{ width: "100%" }}
+              className={input({ layout: "fullWidth" })}
               type="email"
               autoComplete="email"
               required

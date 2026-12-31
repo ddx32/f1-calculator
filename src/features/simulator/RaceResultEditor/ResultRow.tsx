@@ -6,6 +6,7 @@ import { getTeamColor } from "../../../constants/constructorsData";
 import { RaceResult } from "../../../types/entities";
 
 const resultRow = css({
+  position: "relative",
   display: "flex",
   alignItems: "center",
   gap: "0.5rem",
@@ -43,7 +44,6 @@ export function ResultRow({
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
-        position: "relative",
         zIndex: isDragging ? 1 : undefined,
         boxShadow: isDragging
           ? "0 0.5rem 1.5rem rgba(0, 0, 0, 0.5)"

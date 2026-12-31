@@ -1,4 +1,4 @@
-import { css, cx } from "../../../styled-system/css";
+import { css } from "../../../styled-system/css";
 import { CopyButton } from "../../components/ui/CopyButton";
 import { input } from "../../components/ui/formStyles";
 
@@ -15,8 +15,7 @@ export function ShareLink({ id }: { id: string }) {
       })}
     >
       <input
-        className={cx(input, css({ flex: 1, minWidth: 0 }))}
-        style={{ marginTop: 0 }}
+        className={input({ layout: "inline" })}
         aria-label="Public link"
         readOnly
         value={url}

@@ -88,7 +88,7 @@ function Licence({ user }: { user: User }) {
             <p
               className={css({
                 marginTop: "0.3rem",
-                color: "#555555",
+                color: "inkGray",
                 fontSize: "0.9rem",
                 overflowWrap: "anywhere",
               })}
@@ -120,7 +120,7 @@ function Licence({ user }: { user: User }) {
           <p
             className={css({
               margin: "0.4rem 0 0.9rem",
-              color: "#555555",
+              color: "inkGray",
               fontSize: "0.85rem",
             })}
           >
@@ -169,8 +169,11 @@ function DeleteAccount() {
       aria-labelledby="delete-account-title"
       className={css({
         padding: "1rem 1rem 1rem 1.75rem",
-        background:
-          "repeating-linear-gradient(#D8291B 0 1.25rem, #FFFFFF 1.25rem 2.5rem) 0 0 / 0.6rem 100% no-repeat, #1C1C1C",
+        backgroundColor: "#1C1C1C",
+        backgroundImage:
+          "repeating-linear-gradient(#D8291B 0 1.25rem, #FFFFFF 1.25rem 2.5rem)",
+        backgroundRepeat: "no-repeat",
+        backgroundSize: "0.6rem 100%",
       })}
     >
       <h3 id="delete-account-title" className={css({ fontWeight: "bold" })}>
@@ -194,8 +197,7 @@ function DeleteAccount() {
           <>
             <button
               type="button"
-              className={button}
-              style={{ backgroundColor: "#B3170B" }}
+              className={button({ danger: true })}
               disabled={isPending}
               onClick={() => run(deleteAccount, fetchUser)}
             >
@@ -203,7 +205,7 @@ function DeleteAccount() {
             </button>
             <button
               type="button"
-              className={button}
+              className={button()}
               onClick={() => setIsDeleting(false)}
             >
               Keep it
@@ -212,7 +214,7 @@ function DeleteAccount() {
         ) : (
           <button
             type="button"
-            className={button}
+            className={button()}
             onClick={() => setIsDeleting(true)}
           >
             Delete account

@@ -11,7 +11,7 @@ type Props = {
   className?: string;
 };
 
-export function CopyButton({ url, label, className = button }: Props) {
+export function CopyButton({ url, label, className = button() }: Props) {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
@@ -28,9 +28,13 @@ export function CopyButton({ url, label, className = button }: Props) {
       type="button"
       className={cx(
         className,
-        css({ display: "flex", alignItems: "center", gap: "0.4em" }),
+        css({
+          flexShrink: 0,
+          display: "flex",
+          alignItems: "center",
+          gap: "0.4em",
+        }),
       )}
-      style={{ flexShrink: 0 }}
       aria-label={copied ? undefined : label}
       onClick={copy}
     >

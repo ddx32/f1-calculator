@@ -42,7 +42,7 @@ export function RestoredNotice() {
           it. Reset to clear it and load the latest ones.
         </p>
       </div>
-      <button type="button" className={button} onClick={reset}>
+      <button type="button" className={button()} onClick={reset}>
         Reset
       </button>
     </section>

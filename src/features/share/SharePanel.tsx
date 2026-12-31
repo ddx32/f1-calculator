@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 
-import { css } from "../../../styled-system/css";
+import { css, cx } from "../../../styled-system/css";
 import {
   drawShareImage,
   SHARE_FORMATS,
@@ -175,8 +175,7 @@ function StyleGallery({
         <button
           type="button"
           aria-label="Previous style"
-          className={arrow}
-          style={{ left: 0 }}
+          className={cx(arrow, css({ left: 0 }))}
           disabled={index === 0}
           onClick={() => goTo(index - 1)}
         >
@@ -185,8 +184,7 @@ function StyleGallery({
         <button
           type="button"
           aria-label="Next style"
-          className={arrow}
-          style={{ right: 0 }}
+          className={cx(arrow, css({ right: 0 }))}
           disabled={index === last}
           onClick={() => goTo(index + 1)}
         >

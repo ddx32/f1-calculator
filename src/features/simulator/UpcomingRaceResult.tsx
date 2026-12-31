@@ -62,11 +62,9 @@ export function UpcomingRaceResult({
             fontSize: "0.8rem",
             fontWeight: "bold",
             border: "1px solid",
+            borderColor: isSprint ? "gold" : "lightGray",
+            color: isSprint ? "gold" : "white",
           })}
-          style={{
-            borderColor: isSprint ? "#E1A500" : "#4E4E4E",
-            color: isSprint ? "#E1A500" : "#FFFFFF",
-          }}
         >
           {isSprint ? "Sprint" : `R${RaceEvent.Race.round}`}
         </span>
@@ -131,7 +129,7 @@ export function UpcomingRaceResult({
       {expanded && onRemove && (
         <button
           type="button"
-          className={cx(button, css({ margin: "0 0.75rem 0.75rem" }))}
+          className={cx(button(), css({ margin: "0 0.75rem 0.75rem" }))}
           onClick={onRemove}
         >
           {edited ? "Restore the real result" : "Remove from the list"}

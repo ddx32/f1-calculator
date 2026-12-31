@@ -130,7 +130,7 @@ export function PastRaces({
                     </p>
                     <button
                       type="button"
-                      className={button}
+                      className={button()}
                       onClick={() => load(event)}
                     >
                       Try again
@@ -224,7 +224,7 @@ export function PastRaces({
               </select>
               <Chevron expanded />
             </div>
-            <button type="submit" className={button}>
+            <button type="submit" className={button()}>
               Edit
             </button>
           </div>

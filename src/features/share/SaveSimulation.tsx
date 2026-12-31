@@ -76,12 +76,11 @@ function SaveForm({ lastEvent }: { lastEvent: RaceEvent }) {
       id={savedId}
       data={image}
       renderSaveForm={(style) => (
-        <form onSubmit={(event) => submit(event, style)} className={stack}>
+        <form onSubmit={(event) => submit(event, style)} className={stack()}>
           <label className={css({ width: "100%", fontWeight: "bold" })}>
             Title
             <input
-              className={input}
-              style={{ width: "100%" }}
+              className={input({ layout: "fullWidth" })}
               required
               maxLength={80}
               disabled={isPending}
@@ -119,8 +118,7 @@ export function SaveSimulation({ lastEvent }: { lastEvent: RaceEvent }) {
       <button
         type="button"
         onClick={open}
-        className={primaryButton}
-        style={{ marginTop: "0.5rem" }}
+        className={cx(primaryButton, css({ marginTop: "0.5rem" }))}
       >
         Save &amp; share
       </button>
@@ -134,7 +132,7 @@ export function SaveSimulation({ lastEvent }: { lastEvent: RaceEvent }) {
         {user ? (
           isOpen && <SaveForm lastEvent={lastEvent} />
         ) : (
-          <div className={cx(stack, narrow)}>
+          <div className={cx(stack(), narrow)}>
             <p>
               Sign in to save this simulation and get a link to share. It will
               be waiting when you open the emailed link in this browser.

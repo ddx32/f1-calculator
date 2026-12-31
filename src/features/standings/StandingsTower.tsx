@@ -42,8 +42,8 @@ function Delta({ value }: { value?: number }) {
         fontSize: "0.65rem",
         lineHeight: 1,
         marginRight: "0.3rem",
+        color: up ? "#4CC38A" : "#E5484D",
       })}
-      style={{ color: up ? "#4CC38A" : "#E5484D" }}
     >
       {up ? "▲" : "▼"}
       {Math.abs(value)}
@@ -157,14 +157,11 @@ export function StandingsTower({
                 data-id={row.id}
                 className={css({
                   position: "relative",
-                  backgroundColor: "midGray",
+                  backgroundColor: secured
+                    ? "rgba(225, 165, 0, 0.16)"
+                    : "midGray",
                   "& > td": { padding: "0.45rem 0.5rem" },
                 })}
-                style={
-                  secured
-                    ? { backgroundColor: "rgba(225, 165, 0, 0.16)" }
-                    : undefined
-                }
               >
                 <td
                   className={cx(
@@ -174,8 +171,10 @@ export function StandingsTower({
                 >
                   <Delta value={row.delta} />
                   <span
-                    className={css({ fontSize: "1.1rem" })}
-                    style={secured ? { color: "#E1A500" } : undefined}
+                    className={css({
+                      fontSize: "1.1rem",
+                      color: secured ? "gold" : undefined,
+                    })}
                   >
                     {row.position}
                   </span>

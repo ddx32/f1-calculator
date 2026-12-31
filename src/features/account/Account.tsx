@@ -32,7 +32,7 @@ function ConfirmSignIn({
     );
 
   return (
-    <div className={stack}>
+    <div className={stack()}>
       <p>You opened a sign-in link. Continue to sign in on this device.</p>
       {errorMessage}
       <button
