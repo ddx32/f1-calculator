@@ -1,15 +1,20 @@
 import { SubmitEvent, useMemo, useRef, useState } from "react";
 
 import { css, cx } from "../../../styled-system/css";
-import { addSaveImage, createSave } from "../../api/saves";
-import { getShareImageData, ShareStyle } from "../../services/shareImage";
+import { Dialog } from "../../components/ui/Dialog";
+import {
+  hint,
+  input,
+  primaryButton,
+  stack,
+} from "../../components/ui/formStyles";
+import { useAction } from "../../components/ui/useAction";
 import { useStore } from "../../store";
 import { RaceEvent, RaceType } from "../../types/entities";
-import { Dialog } from "../common/Dialog";
-import { hint, input, primaryButton, stack } from "../common/formStyles";
-import { SharePanel } from "../common/SharePanel";
-import { SignInForm } from "../common/SignInForm";
-import { useAction } from "../common/useAction";
+import { SignInForm } from "../account/SignInForm";
+import { addSaveImage, createSave } from "./savesApi";
+import { getShareImageData, ShareStyle } from "./shareImage";
+import { SharePanel } from "./SharePanel";
 
 const narrow = css({ maxWidth: "36rem", margin: "0 auto" });
 

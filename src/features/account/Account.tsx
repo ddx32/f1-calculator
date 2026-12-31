@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 
-import { verifySignInLink } from "../../api/account";
+import { MastheadButton } from "../../components/layout/MastheadButton";
+import { Dialog } from "../../components/ui/Dialog";
+import { link, primaryButton, stack } from "../../components/ui/formStyles";
+import { useAction } from "../../components/ui/useAction";
 import { useStore } from "../../store";
-import { Dialog } from "../common/Dialog";
-import { link, primaryButton, stack } from "../common/formStyles";
-import { SignInForm } from "../common/SignInForm";
-import { useAction } from "../common/useAction";
+import { verifySignInLink } from "./accountApi";
 import { AccountScreen } from "./AccountScreen";
-import { MastheadButton } from "./MastheadButton";
+import { SignInForm } from "./SignInForm";
 
 /** A click is needed so that email scanners opening the link don't use it up. */
 function ConfirmSignIn({

@@ -1,6 +1,6 @@
 import { css, cx } from "../../../styled-system/css";
-import { CopyButton } from "./CopyButton";
-import { input } from "./formStyles";
+import { CopyButton } from "../../components/ui/CopyButton";
+import { input } from "../../components/ui/formStyles";
 
 export function ShareLink({ id }: { id: string }) {
   const url = `${window.location.origin}/s/${id}`;

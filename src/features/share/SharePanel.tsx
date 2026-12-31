@@ -8,7 +8,7 @@ import {
   ShareFormat,
   ShareImageData,
   ShareStyle,
-} from "../../services/shareImage";
+} from "./shareImage";
 import { ShareLink } from "./ShareLink";
 import { ShareTargets } from "./ShareTargets";
 

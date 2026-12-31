@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 
-import { css } from "../../styled-system/css";
-import changelog from "../changelog.md?raw";
+import { css } from "../../../styled-system/css";
+import changelog from "../../changelog.md?raw";
 
 const content = css({
   padding: "1rem 1rem 0",

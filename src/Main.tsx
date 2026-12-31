@@ -1,12 +1,12 @@
 import "./App.css";
 
 import { css } from "../styled-system/css";
-import { Footer } from "./components/Footer";
+import { Footer } from "./components/layout/Footer";
 import { HowItWorks } from "./components/layout/HowItWorks";
 import { Masthead } from "./components/layout/Masthead";
-import { RestoredNotice } from "./components/RestoredNotice";
-import { StandingsController } from "./components/StandingsController";
-import { WhatsNew } from "./components/WhatsNew";
+import { WhatsNew } from "./components/layout/WhatsNew";
+import { RestoredNotice } from "./features/simulator/RestoredNotice";
+import { StandingsController } from "./features/simulator/StandingsController";
 
 const contentContainer = css({
   display: "grid",

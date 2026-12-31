@@ -1,14 +1,14 @@
 import { ReactNode } from "react";
 
 import { css, cx } from "../../../styled-system/css";
+import { Chevron } from "../../components/ui/Chevron";
+import { button } from "../../components/ui/formStyles";
 import { getTeamColor } from "../../constants/constructorsData";
 import { isEdited } from "../../services/standings";
 import {
   RaceType,
   UpcomingRaceResult as UpcomingRaceResultType,
 } from "../../types/entities";
-import { Chevron } from "../common/Chevron";
-import { button } from "../common/formStyles";
 import { FinishingOrder } from "./FinishingOrder";
 import { RaceResultEditor } from "./RaceResultEditor/RaceResultEditor";
 

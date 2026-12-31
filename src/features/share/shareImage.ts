@@ -1,4 +1,6 @@
-import { getTeamColor } from "../constants/constructorsData";
+import { getTeamColor } from "../../constants/constructorsData";
+import { getStandingsWithTitleChance } from "../../services/getTitleChance";
+import { getStandingsAfterRounds } from "../../services/standings";
 import {
   ConstructorStanding,
   DriverStanding,
@@ -6,9 +8,7 @@ import {
   RaceType,
   TitleChance,
   UpcomingRaceResult,
-} from "../types/entities";
-import { getStandingsWithTitleChance } from "./getTitleChance";
-import { getStandingsAfterRounds } from "./standings";
+} from "../../types/entities";
 
 export const SHARE_FORMATS = {
   story: { label: "Story", width: 1080, height: 1920 },

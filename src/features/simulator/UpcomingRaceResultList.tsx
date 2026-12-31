@@ -4,13 +4,13 @@ import {
   getRemainingEventCount,
   getRemainingEventList,
 } from "../../common/getRemainingEvents";
+import { SectionHeader } from "../../components/ui/SectionHeader";
 import {
   DriverStanding,
   RaceEvent,
   RaceType,
   UpcomingRaceResult,
 } from "../../types/entities";
-import { SectionHeader } from "../common/SectionHeader";
 import { AddNextRaceResults } from "./AddNextRaceResults";
 import { RemoveLastRaceResult } from "./RemoveLastRaceResult";
 import { UpcomingRaceResult as UpcomingRaceResultComponent } from "./UpcomingRaceResult";

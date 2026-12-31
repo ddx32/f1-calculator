@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { SharedSavePage } from "./components/SharedSave/SharedSavePage";
+import { SharedSavePage } from "./features/share/SharedSavePage";
 import Main from "./Main";
 import { useStore } from "./store";
 

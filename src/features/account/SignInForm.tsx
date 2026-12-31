@@ -1,9 +1,15 @@
 import { SubmitEvent, useState } from "react";
 
 import { css } from "../../../styled-system/css";
-import { requestSignInLink } from "../../api/account";
-import { hint, input, link, primaryButton, stack } from "./formStyles";
-import { useAction } from "./useAction";
+import {
+  hint,
+  input,
+  link,
+  primaryButton,
+  stack,
+} from "../../components/ui/formStyles";
+import { useAction } from "../../components/ui/useAction";
+import { requestSignInLink } from "./accountApi";
 
 const heading = css({
   fontSize: "1.4rem",

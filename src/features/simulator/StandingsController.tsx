@@ -2,17 +2,17 @@ import {
   getLastRound,
   getLastSimulatedEvent,
   isSeasonOver,
-} from "../common/getRemainingEvents";
-import { getStandingsAfterRounds } from "../services/standings";
-import { useStore } from "../store";
-import { LoadError } from "./LoadError";
-import { LoadingLayout } from "./LoadingLayout";
-import { NoSeasonData } from "./NoSeasonData";
+} from "../../common/getRemainingEvents";
+import { LoadError } from "../../components/layout/LoadError";
+import { LoadingLayout } from "../../components/layout/LoadingLayout";
+import { NoSeasonData } from "../../components/layout/NoSeasonData";
+import { getStandingsAfterRounds } from "../../services/standings";
+import { useStore } from "../../store";
+import { SaveSimulation } from "../share/SaveSimulation";
+import { Standings } from "../standings/Standings";
+import { PastRaces } from "./PastRaces";
 import { SeasonComplete } from "./SeasonComplete";
-import { Standings } from "./Standings/Standings";
-import { PastRaces } from "./UpcomingRaceResults/PastRaces";
-import { SaveSimulation } from "./UpcomingRaceResults/SaveSimulation";
-import { UpcomingRaceResultList } from "./UpcomingRaceResults/UpcomingRaceResultList";
+import { UpcomingRaceResultList } from "./UpcomingRaceResultList";
 
 const NO_DATA = "There is no data available or the season has not started yet!";
 

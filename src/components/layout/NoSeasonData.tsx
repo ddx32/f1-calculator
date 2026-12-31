@@ -1,4 +1,4 @@
-import { css } from "../../styled-system/css";
+import { css } from "../../../styled-system/css";
 
 export function NoSeasonData(props: { children: React.ReactNode }) {
   return (

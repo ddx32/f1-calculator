@@ -3,6 +3,9 @@ import { SubmitEvent, useState } from "react";
 import { css } from "../../../styled-system/css";
 import { fetchRaceEntries } from "../../api/api";
 import { transformRaceResults } from "../../api/transforms";
+import { Chevron } from "../../components/ui/Chevron";
+import { button, hint } from "../../components/ui/formStyles";
+import { SectionHeader } from "../../components/ui/SectionHeader";
 import { isEdited } from "../../services/standings";
 import { useStore } from "../../store";
 import {
@@ -11,9 +14,6 @@ import {
   RaceType,
   UpcomingRaceResult as UpcomingRaceResultType,
 } from "../../types/entities";
-import { Chevron } from "../common/Chevron";
-import { button, hint } from "../common/formStyles";
-import { SectionHeader } from "../common/SectionHeader";
 import { UpcomingRaceResult } from "./UpcomingRaceResult";
 
 const GROUPS = [

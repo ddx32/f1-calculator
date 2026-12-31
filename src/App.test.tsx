@@ -6,7 +6,7 @@ import {
   scenarios,
   seasonCompleteNoSprints,
 } from "../fixtures/api/season2030";
-import { User } from "./api/account";
+import { User } from "./features/account/accountApi";
 import { useStore } from "./store";
 import { renderApp } from "./test/renderApp";
 

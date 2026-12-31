@@ -1,25 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 
 import { css } from "../../../styled-system/css";
-import { fetchSharedSave } from "../../api/saves";
 import { formatUnixDate } from "../../common/formatDate";
 import {
   getLastRound,
   getLastSimulatedEvent,
 } from "../../common/getRemainingEvents";
-import { getShareImageData } from "../../services/shareImage";
+import { Footer } from "../../components/layout/Footer";
+import { LoadError } from "../../components/layout/LoadError";
+import { LoadingLayout } from "../../components/layout/LoadingLayout";
+import { Masthead } from "../../components/layout/Masthead";
+import { NoSeasonData } from "../../components/layout/NoSeasonData";
+import { Dialog } from "../../components/ui/Dialog";
+import { SectionHeader } from "../../components/ui/SectionHeader";
 import { restoreSnapshot } from "../../services/snapshot";
 import { getStandingsAfterRounds } from "../../services/standings";
-import { Dialog } from "../common/Dialog";
-import { SectionHeader } from "../common/SectionHeader";
-import { SharePanel } from "../common/SharePanel";
-import { Footer } from "../Footer";
-import { Masthead } from "../layout/Masthead";
-import { LoadError } from "../LoadError";
-import { LoadingLayout } from "../LoadingLayout";
-import { NoSeasonData } from "../NoSeasonData";
-import { Standings } from "../Standings/Standings";
-import { UpcomingRaceResult } from "../UpcomingRaceResults/UpcomingRaceResult";
+import { UpcomingRaceResult } from "../simulator/UpcomingRaceResult";
+import { Standings } from "../standings/Standings";
+import { fetchSharedSave } from "./savesApi";
+import { getShareImageData } from "./shareImage";
+import { SharePanel } from "./SharePanel";
 
 async function load(id: string) {
   const save = await fetchSharedSave(id);

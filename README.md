@@ -116,7 +116,7 @@ hour and tells browsers to cache them for 25 minutes. This keeps traffic to the 
 simulated finishing orders. `src/services/snapshot.ts` defines it for both the app and the Worker, which rejects
 snapshots that don't add up. The public page, `/s/<id>`, recomputes the projected standings from the snapshot.
 
-`src/services/shareImage.ts` draws the images for social media on a canvas, in the browser. There are two
+`src/features/share/shareImage.ts` draws the images for social media on a canvas, in the browser. There are two
 formats and nine styles; the square one in the chosen style is uploaded with the save. For `/s/*`, `worker/sharePage.ts` adds link preview tags to the app's page and serves that image.
 
 ### Project structure
@@ -128,15 +128,18 @@ e2e/                  Playwright smoke test
 fixtures/api/         Fake API responses for the tests (a 4-round 2030 season)
 public/               Static files: privacy page, images
 src/
-  api/                API client and response transforms
-  common/             Date and calendar helpers
+  features/
+    simulator/        Simulated and past races, and the drag-and-drop result editor
+    standings/        Timing tower for drivers and constructors
+    share/            Saving a simulation, its images and its public page
+    account/          Sign-in, profile and the list of saves
   components/
-    SharedSave/       Public page of a saved simulation
-    layout/           Header, season strip, how-it-works band
-    Standings/        Timing tower for drivers and constructors
-    UpcomingRaceResults/  Simulated races and the drag-and-drop result editor
+    layout/           Header, season strip, footer, loading and error states
+    ui/               Shared primitives: dialog, icons, form styles
+  api/                Race data client and response transforms
+  common/             Date and calendar helpers
   constants/          Scoring tables, team colours and logos
-  services/           Points, standings and title chance calculations
+  services/           Points, standings, title chance and snapshots
   changelog.md        Source of "What's new", bundled at build time
   store.ts            Zustand store: loaded data and simulated races
   test/               Test setup and the renderApp helper

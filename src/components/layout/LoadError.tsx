@@ -1,4 +1,4 @@
-import { css } from "../../styled-system/css";
+import { css } from "../../../styled-system/css";
 
 export function LoadError({
   title = "Couldn't load the standings",

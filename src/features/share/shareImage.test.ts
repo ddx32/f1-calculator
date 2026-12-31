@@ -1,12 +1,12 @@
 import { expect, test } from "vitest";
 
-import { scenarios } from "../../fixtures/api/season2030";
+import { scenarios } from "../../../fixtures/api/season2030";
 import {
   getEventsSchedule,
   transformConstructorStandings,
   transformDriverStandings,
   transformRaceSchedule,
-} from "../api/transforms";
+} from "../../api/transforms";
 import { getReadableColor, getShareImageData } from "./shareImage";
 
 test("ranks the simulated standings and marks champions only once decided", () => {

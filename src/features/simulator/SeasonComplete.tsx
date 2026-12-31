@@ -1,16 +1,16 @@
 import { ReactNode } from "react";
 
-import { css } from "../../styled-system/css";
-import { getConstructorMeta } from "../constants/constructorsData";
-import chequeredFlagSrc from "../svg/chequered-flag.svg";
-import trophySrc from "../svg/trophy-secured.svg";
+import { css } from "../../../styled-system/css";
+import { SectionHeader } from "../../components/ui/SectionHeader";
+import { getConstructorMeta } from "../../constants/constructorsData";
+import chequeredFlagSrc from "../../svg/chequered-flag.svg";
+import trophySrc from "../../svg/trophy-secured.svg";
 import {
   ConstructorStanding,
   DriverStanding,
   RaceEvent,
   RaceType,
-} from "../types/entities";
-import { SectionHeader } from "./common/SectionHeader";
+} from "../../types/entities";
 
 const chequeredStrip = css({
   height: "0.75rem",

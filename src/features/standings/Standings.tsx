@@ -1,10 +1,10 @@
+import { SectionHeader } from "../../components/ui/SectionHeader";
 import {
   ConstructorStanding,
   DriverStanding,
   RaceEvent,
   RaceType,
 } from "../../types/entities";
-import { SectionHeader } from "../common/SectionHeader";
 import { ConstructorStandings } from "./ConstructorStandings";
 import { DriverStandings } from "./DriverStandings";
 

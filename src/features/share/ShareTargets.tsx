@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import { css } from "../../../styled-system/css";
-import { SERVICE_ICONS } from "../../constants/serviceIcons";
-import { hint } from "./formStyles";
+import { hint } from "../../components/ui/formStyles";
+import { SERVICE_ICONS } from "./serviceIcons";
 
 type Props = {
   url: string;

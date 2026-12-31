@@ -1,11 +1,11 @@
 import { SubmitEvent, useState } from "react";
 
 import { css } from "../../../styled-system/css";
-import { deleteAccount, setUsername, signOut, User } from "../../api/account";
+import { Mark } from "../../components/layout/Logo";
+import { button } from "../../components/ui/formStyles";
+import { useAction } from "../../components/ui/useAction";
 import { useStore } from "../../store";
-import { button } from "../common/formStyles";
-import { useAction } from "../common/useAction";
-import { Mark } from "./Logo";
+import { deleteAccount, setUsername, signOut, User } from "./accountApi";
 import { SavedList } from "./SavedList";
 
 const licenceButton = css({

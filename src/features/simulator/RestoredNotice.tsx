@@ -1,6 +1,6 @@
-import { css } from "../../styled-system/css";
-import { useStore } from "../store";
-import { button, hint } from "./common/formStyles";
+import { css } from "../../../styled-system/css";
+import { button, hint } from "../../components/ui/formStyles";
+import { useStore } from "../../store";
 
 /** Says that the page shows this browser's copy, not the latest data. */
 export function RestoredNotice() {
