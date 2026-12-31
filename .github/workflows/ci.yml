@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
 
 jobs:
   check:
@@ -20,3 +19,5 @@ jobs:
       - run: pnpm lint
       - run: pnpm build
       - run: pnpm test --run
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm test:e2e
