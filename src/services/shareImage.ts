@@ -95,8 +95,6 @@ type Box = { x: number; y: number; width: number; height: number };
 
 type Style = {
   label: string;
-  /** CSS background for the style's button. */
-  swatch: string;
   text: string;
   muted: string;
   accent: string;
@@ -144,7 +142,6 @@ const defineStyles = <T extends string>(styles: Record<T, Style>) => styles;
 export const SHARE_STYLES = defineStyles({
   tower: {
     label: "Timing tower",
-    swatch: "linear-gradient(#E1A500 20%, #313131 20%)",
     text: WHITE,
     muted: "#B4B4B4",
     accent: GOLD,
@@ -160,7 +157,6 @@ export const SHARE_STYLES = defineStyles({
   },
   livery: {
     label: "Livery",
-    swatch: "linear-gradient(105deg, #D8291B 50%, #FF9800 50%)",
     text: WHITE,
     muted: "#C9CCD6",
     accent: WHITE,
@@ -193,7 +189,6 @@ export const SHARE_STYLES = defineStyles({
   },
   spotlight: {
     label: "Spotlight",
-    swatch: "radial-gradient(circle at 50% 0, #3671C6, #07090F 75%)",
     text: WHITE,
     muted: "#C4C8D2",
     accent: WHITE,
@@ -230,7 +225,6 @@ export const SHARE_STYLES = defineStyles({
   },
   print: {
     label: "Print",
-    swatch: "linear-gradient(#141414 20%, #F3EFE6 20%)",
     text: "#141414",
     muted: "#5C574C",
     accent: "#B3261E",
@@ -243,6 +237,128 @@ export const SHARE_STYLES = defineStyles({
       else fill(ctx, "#CFC8B8", x, y + height, width, 2);
       fill(ctx, row.color, x + height, y + height * 0.2, 12, height * 0.6);
       const color = row.isChampion ? "#F3EFE6" : "#141414";
+      return { text: color, accent: color };
+    },
+  },
+  neon: {
+    label: "Neon",
+    text: WHITE,
+    muted: "#B9A8D9",
+    accent: "#FF4FD8",
+    drawBackground(ctx, width, height) {
+      fill(ctx, "#0D0518", 0, 0, width, height);
+      fill(ctx, "#FF4FD8", 0, 0, width, 6);
+      fill(ctx, "#29E7FF", 0, 12, width, 3);
+    },
+    drawRow(ctx, row, { x, y, width, height }) {
+      const outline = (inset: number, lineWidth: number, color: string) => {
+        ctx.beginPath();
+        ctx.roundRect(
+          x + inset,
+          y + inset,
+          width - 2 * inset,
+          height - 2 * inset,
+          14,
+        );
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+      };
+      if (row.isChampion)
+        fill(ctx, `${row.color}59`, x + 6, y + 6, width - 12, height - 12);
+      outline(6, 12, `${row.color}59`);
+      outline(6, 4, row.color);
+      return { text: WHITE, accent: WHITE };
+    },
+  },
+  blueprint: {
+    label: "Blueprint",
+    text: WHITE,
+    muted: "#C3D6F5",
+    accent: WHITE,
+    drawBackground(ctx, width, height) {
+      fill(ctx, "#143F8A", 0, 0, width, height);
+      for (let x = 0; x < width; x += 36) fill(ctx, "#2450A0", x, 0, 1, height);
+      for (let y = 0; y < height; y += 36) fill(ctx, "#2450A0", 0, y, width, 1);
+    },
+    drawRow(ctx, row, { x, y, width, height }) {
+      fill(ctx, row.isChampion ? WHITE : "#143F8A", x, y, width, height);
+      ctx.strokeStyle = "#C3D6F5";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 1, y + 1, width - 2, height - 2);
+      fill(
+        ctx,
+        row.color,
+        x + height,
+        y + height * 0.25,
+        height / 4,
+        height / 2,
+      );
+      const color = row.isChampion ? "#143F8A" : WHITE;
+      return { text: color, accent: color };
+    },
+  },
+  chequered: {
+    label: "Chequered flag",
+    text: BLACK,
+    muted: "#555555",
+    accent: BLACK,
+    drawBackground(ctx, width, height) {
+      fill(ctx, "#E4E4E4", 0, 0, width, height);
+      const size = 20;
+      for (let column = 0; column < width / size; column++) {
+        fill(ctx, WHITE, column * size, 0, size, 2 * size);
+        fill(ctx, BLACK, column * size, (column % 2) * size, size, size);
+      }
+    },
+    drawRow(ctx, row, { x, y, width, height }) {
+      fill(ctx, row.isChampion ? BLACK : WHITE, x, y, width, height);
+      fill(ctx, row.color, x, y, 12, height);
+      const color = row.isChampion ? WHITE : BLACK;
+      return { text: color, accent: color };
+    },
+  },
+  kerb: {
+    label: "Kerb",
+    text: WHITE,
+    muted: "#C9C9CC",
+    accent: WHITE,
+    drawBackground(ctx, width, height) {
+      fill(ctx, "#3A3A3F", 0, 0, width, height);
+      for (let block = 0; block * 60 < height; block++) {
+        const color = block % 2 ? WHITE : "#D8291B";
+        fill(ctx, color, 0, block * 60, 28, 60);
+        fill(ctx, color, width - 28, block * 60, 28, 60);
+      }
+    },
+    drawRow(ctx, row, { x, y, width, height }) {
+      fill(ctx, row.isChampion ? "#B3170B" : "#232327", x, y, width, height);
+      fill(ctx, row.color, x + height, y, 20, height);
+      return { text: WHITE, accent: WHITE };
+    },
+  },
+  retro: {
+    label: "Retro",
+    text: "#3B2314",
+    muted: "#7A5638",
+    accent: "#A83A12",
+    drawBackground(ctx, width, height) {
+      fill(ctx, "#F4DFB4", 0, 0, width, height);
+      ["#A83A12", "#E07A1F", "#F0B030", "#2F7F79"].forEach((color, band) => {
+        fill(ctx, color, 0, band * 10, width, 10);
+        fill(ctx, color, 0, height - (band + 1) * 10, width, 10);
+      });
+    },
+    drawRow(ctx, row, { x, y, width, height }) {
+      ctx.fillStyle = row.isChampion ? "#A83A12" : "#FBF0D6";
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height, 16);
+      ctx.fill();
+      ctx.fillStyle = row.color;
+      ctx.beginPath();
+      ctx.arc(x + height + 4, y + height / 2, height * 0.16, 0, 2 * Math.PI);
+      ctx.fill();
+      const color = row.isChampion ? "#FFF6E0" : "#3B2314";
       return { text: color, accent: color };
     },
   },

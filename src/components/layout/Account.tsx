@@ -149,19 +149,18 @@ export function Account() {
   );
 
   const [usedLink, setUsedLink] = useState(false);
-  const standings = useStore((s) => s.driverStandings);
-  const restoreDraft = useStore((s) => s.restoreDraft);
+  const hasSimulation = useStore((s) => s.upcomingRaceResultList.length > 0);
   const fetchSaves = useStore((s) => s.fetchSaves);
 
   useEffect(() => {
     fetchUser();
   }, [fetchUser]);
 
-  // Signing in to save a simulation ends in a new tab: bring it back there,
-  // once the season has loaded.
+  // Signing in to save a simulation ends in a new tab, which loads it from this
+  // browser: show it.
   useEffect(() => {
-    if (usedLink && standings && restoreDraft()) dialog.current?.close();
-  }, [usedLink, standings, restoreDraft]);
+    if (usedLink && hasSimulation) dialog.current?.close();
+  }, [usedLink, hasSimulation]);
 
   useEffect(() => {
     if (!token) return;

@@ -87,6 +87,9 @@ Without a `RESEND_API_KEY`, the local Worker prints sign-in links to its termina
 4. Simulated races are stored as finishing orders. `src/services/standings.ts` adds their points to the real
    standings, and `src/services/getTitleChance.ts` works out who can still win given the points left to race for.
 
+Each change to the simulation is also kept in `localStorage` for 3 days, with the standings it's based on. A refresh
+restores it without calling the API; "Reset" drops it and loads the latest season.
+
 ### API proxy and caching
 
 The browser never calls Jolpica directly. `worker/index.ts` is a Cloudflare Worker that forwards
@@ -106,7 +109,7 @@ simulated finishing orders. `src/services/snapshot.ts` defines it for both the a
 snapshots that don't add up. The public page, `/s/<id>`, recomputes the projected standings from the snapshot.
 
 `src/services/shareImage.ts` draws the images for social media on a canvas, in the browser. There are two
-formats and four styles; the square one in the chosen style is uploaded with the save. For `/s/*`, `worker/sharePage.ts` adds link preview tags to the app's page and serves that image.
+formats and nine styles; the square one in the chosen style is uploaded with the save. For `/s/*`, `worker/sharePage.ts` adds link preview tags to the app's page and serves that image.
 
 ### Project structure
 

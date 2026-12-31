@@ -659,7 +659,6 @@ describe("saving and sharing", () => {
 
   afterEach(() => {
     window.history.replaceState(null, "", "/");
-    localStorage.clear();
   });
 
   test("a saved simulation looks the same on its public page", async () => {
@@ -681,16 +680,18 @@ describe("saving and sharing", () => {
     await user.clear(title);
     await user.type(title, "My prediction");
 
-    // Both formats are drawn, and the download follows the chosen one.
+    // The download follows the chosen style and format.
     expect(
-      await screen.findByRole("img", { name: "Story image: My prediction" }),
+      await screen.findByRole("img", {
+        name: "Timing tower story image: My prediction",
+      }),
     ).toBeTruthy();
     expect(screen.queryByLabelText("Public link")).toBeNull();
     const download = () =>
       screen.getByRole("link", { name: /^Download/ }).getAttribute("download");
     expect(download()).toBe("f1-prediction-story-tower.png");
-    await user.click(screen.getByRole("button", { name: "Next format" }));
-    await user.click(screen.getByRole("button", { name: "Livery" }));
+    await user.click(screen.getByRole("button", { name: "Next style" }));
+    await user.click(screen.getByRole("button", { name: "Square" }));
     await waitFor(() =>
       expect(download()).toBe("f1-prediction-square-livery.png"),
     );
@@ -762,7 +763,6 @@ describe("saving and sharing", () => {
       await screen.findByRole("button", { name: "Save & share" }),
     );
     expect(await screen.findByLabelText("Title")).toBeTruthy();
-    expect(localStorage.length).toBe(0);
   });
 
   test("explains a link to a deleted simulation", async () => {
@@ -786,5 +786,74 @@ describe("saving and sharing", () => {
       screen.getByRole("button", { name: "Permanently delete Old one" }),
     );
     expect(await screen.findByText(/Nothing saved yet/)).toBeTruthy();
+  });
+});
+
+describe("refresh protection", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const reload = (unmount: () => void) => {
+    unmount();
+    useStore.setState(useStore.getInitialState(), true);
+  };
+  const notice = () =>
+    screen.queryByRole("region", { name: "Restored simulation" });
+
+  test("a refresh keeps the simulation until it's reset", async () => {
+    const first = renderApp(scenarios.afterRound1);
+    await loaded();
+    const actual = tower("Drivers");
+    await first.user.click(addNextRace());
+    await first.user.click(addNextRace());
+    const projected = tower("Drivers");
+    expect(projected).not.toEqual(actual);
+    expect(notice()).toBeNull();
+    reload(first.unmount);
+
+    const { user, fetchMock } = renderApp(scenarios.afterRound1);
+    await loaded();
+    const seasonRequests = () =>
+      fetchMock.mock.calls.filter(([url]) => /\/api\/\d/.test(String(url)));
+    expect(tower("Drivers")).toEqual(projected);
+    expect(seasonRequests()).toHaveLength(0);
+
+    await user.click(within(notice()!).getByRole("button", { name: "Reset" }));
+    await loaded();
+    expect(tower("Drivers")).toEqual(actual);
+    expect(seasonRequests()).not.toHaveLength(0);
+    expect(notice()).toBeNull();
+    expect(localStorage.length).toBe(0);
+  });
+
+  test("removing every race leaves nothing to restore", async () => {
+    const { user } = renderApp(scenarios.afterRound1);
+    await loaded();
+    await user.click(addNextRace());
+    expect(localStorage.length).toBe(1);
+    await user.click(screen.getByRole("button", { name: /Remove last race/ }));
+    expect(localStorage.length).toBe(0);
+  });
+
+  test.each([
+    [
+      "is over 3 days old",
+      (stored: string) => {
+        const data = JSON.parse(stored);
+        return JSON.stringify({ ...data, savedAt: data.savedAt - 3 * DAY - 1 });
+      },
+    ],
+    ["is damaged", () => "{"],
+  ])("loads the latest data when the copy %s", async (_, change) => {
+    const first = renderApp(scenarios.afterRound1);
+    await loaded();
+    const actual = tower("Drivers");
+    await first.user.click(addNextRace());
+    reload(first.unmount);
+    const [key] = Object.keys(localStorage);
+    localStorage.setItem(key, change(localStorage.getItem(key)!));
+
+    renderApp(scenarios.afterRound1);
+    await loaded();
+    expect(tower("Drivers")).toEqual(actual);
+    expect(notice()).toBeNull();
   });
 });

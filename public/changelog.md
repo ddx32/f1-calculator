@@ -1,8 +1,9 @@
-### 2026-12-28
+### 2026-12-31
 
-- Share your prediction as an image: a story with every constructor, or a square post. Swipe between them and pick one of four styles.
+- Share your prediction as an image: a story with every constructor, or a square post. Swipe through nine styles to pick one.
 - Post it to Instagram, X, Threads, Bluesky, Facebook, WhatsApp or Reddit with one button each.
 - Links to saved predictions are much shorter, and show a preview card when you post them.
+- Your simulation now survives a refresh. It's kept in your browser for 3 days, and you can reset it to load the latest standings.
 
 ### 2026-12-25
 

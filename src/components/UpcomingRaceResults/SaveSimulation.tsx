@@ -3,7 +3,6 @@ import { SubmitEvent, useMemo, useRef, useState } from "react";
 import { css, cx } from "../../../styled-system/css";
 import { addSaveImage, createSave } from "../../api/saves";
 import { getShareImageData, ShareStyle } from "../../services/shareImage";
-import { storeDraft } from "../../services/snapshot";
 import { useStore } from "../../store";
 import { RaceType } from "../../types/entities";
 import { Dialog } from "../common/Dialog";
@@ -113,8 +112,6 @@ function SaveForm() {
 export function SaveSimulation() {
   const dialog = useRef<HTMLDialogElement>(null);
   const user = useStore((s) => s.user);
-  const driverStandings = useStore((s) => s.driverStandings);
-  const upcomingRaceResultList = useStore((s) => s.upcomingRaceResultList);
   // Each opening starts afresh, so a changed simulation can be saved again.
   const [isOpen, setIsOpen] = useState(false);
 
@@ -148,12 +145,7 @@ export function SaveSimulation() {
               Sign in to save this simulation and get a link to share. It will
               be waiting when you open the emailed link in this browser.
             </p>
-            <SignInForm
-              onSent={() =>
-                driverStandings &&
-                storeDraft(driverStandings, upcomingRaceResultList)
-              }
-            />
+            <SignInForm />
           </div>
         )}
       </Dialog>

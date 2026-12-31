@@ -7,6 +7,7 @@ const initialStoreState = useStore.getState();
 
 afterEach(() => {
   cleanup();
+  if (typeof localStorage !== "undefined") localStorage.clear();
   useStore.setState(initialStoreState, true);
   vi.useRealTimers();
   vi.unstubAllGlobals();
