@@ -1,4 +1,5 @@
-import { lazy, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { lazy, useRef, useState } from "react";
 
 import { css } from "../../../styled-system/css";
 import { formatUnixDate } from "../../common/formatDate";
@@ -27,6 +28,7 @@ const SharedSavePanel = lazy(() =>
   })),
 );
 
+/** Resolves to null if there is nothing to show. */
 async function load(id: string) {
   const save = await fetchSharedSave(id);
   if (!save) return null;
@@ -130,34 +132,27 @@ function SharedSave({ id, save }: { id: string; save: Save }) {
 }
 
 export function SharedSavePage({ id }: { id: string }) {
-  /** undefined: loading; null: not found. */
-  const [save, setSave] = useState<Save | null>();
-  const [isError, setIsError] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    load(id).then(setSave, () => setIsError(true));
-  }, [id, attempt]);
-
-  const retry = () => {
-    setIsError(false);
-    setAttempt((count) => count + 1);
-  };
+  const {
+    data: save,
+    isPending,
+    isError,
+    refetch,
+  } = useQuery({ queryKey: ["sharedSave", id], queryFn: () => load(id) });
 
   return (
     <>
       <Masthead />
       <main className={pageGrid}>
-        {isError ? (
-          <LoadError onRetry={retry} />
+        {isPending ? (
+          <LoadingLayout />
+        ) : isError ? (
+          <LoadError onRetry={() => refetch()} />
         ) : save ? (
           <SharedSave id={id} save={save} />
-        ) : save === null ? (
+        ) : (
           <NoSeasonData>
             This simulation doesn&apos;t exist or was deleted.
           </NoSeasonData>
-        ) : (
-          <LoadingLayout />
         )}
       </main>
       <Footer />

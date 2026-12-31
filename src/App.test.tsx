@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
@@ -694,6 +694,15 @@ describe("account", () => {
 
   afterEach(() => window.history.replaceState(null, "", "/"));
 
+  test("a failed user request means signed out", async () => {
+    const { user } = renderApp(scenarios.afterRound1, {
+      account: () => new Response("", { status: 500 }),
+    });
+    await loaded();
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(screen.getByLabelText("Email")).toBeTruthy();
+  });
+
   test("asks for an email address and says where the link went", async () => {
     const { user } = renderApp(scenarios.afterRound1);
     await user.click(screen.getByRole("button", { name: "Sign in" }));
@@ -950,6 +959,49 @@ describe("saving and sharing", () => {
     ).toBeTruthy();
   });
 
+  test("a shared simulation that fails to load can be retried", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    window.history.replaceState(null, "", `/s/${ID}`);
+    const account = fakeSaves();
+    let failing = true;
+    const { user } = renderApp(scenarios.afterRound1, {
+      account: (request, body) =>
+        failing && request === `GET /api/saves/${ID}`
+          ? new Response("", { status: 500 })
+          : account(request, body),
+    });
+    const alert = await screen.findByRole("alert");
+
+    failing = false;
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByText(/doesn't exist or was deleted/),
+    ).toBeTruthy();
+  });
+
+  test("loads the saves each time the account is opened", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const account = fakeSaves();
+    let failing = true;
+    const { user, fetchMock } = renderApp(scenarios.afterRound1, {
+      account: (request, body) =>
+        failing && request === "GET /api/saves"
+          ? new Response("", { status: 500 })
+          : account(request, body),
+    });
+    const open = await screen.findByRole("button", { name: "Account" });
+    expect(fetchMock.mock.calls.some(([url]) => url === "/api/saves")).toBe(
+      false,
+    );
+    await user.click(open);
+    expect(await screen.findByText(/Your saves didn't load/)).toBeTruthy();
+
+    failing = false;
+    act(() => screen.getByRole<HTMLDialogElement>("dialog").close());
+    await user.click(open);
+    expect(await screen.findByText(/Nothing saved yet/)).toBeTruthy();
+  });
+
   test("lists saves in the account and deletes one on the second click", async () => {
     const account = fakeSaves();
     account("POST /api/saves", { title: "Old one", snapshot: {} });
@@ -996,7 +1048,7 @@ describe("refresh protection", () => {
     await user.click(within(notice()!).getByRole("button", { name: "Reset" }));
     await loaded();
     expect(tower("Drivers")).toEqual(actual);
-    expect(seasonRequests()).not.toHaveLength(0);
+    expect(seasonRequests()).toHaveLength(3);
     expect(notice()).toBeNull();
     expect(localStorage.length).toBe(0);
   });

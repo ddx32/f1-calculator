@@ -1,3 +1,4 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
@@ -8,6 +9,7 @@ import {
   raceResults,
   Scenario,
 } from "../../fixtures/api/season2030";
+import { createQueryClient } from "../api/queries";
 import App from "../App";
 
 type ApiOverrides = {
@@ -71,7 +73,9 @@ export function renderApp(scenario: Scenario, overrides: ApiOverrides = {}) {
     fetchMock,
     ...render(
       <StrictMode>
-        <App />
+        <QueryClientProvider client={createQueryClient()}>
+          <App />
+        </QueryClientProvider>
       </StrictMode>,
     ),
   };

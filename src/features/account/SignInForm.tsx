@@ -1,3 +1,4 @@
+import { useMutation } from "@tanstack/react-query";
 import { SubmitEvent, useState } from "react";
 
 import { css } from "../../../styled-system/css";
@@ -8,7 +9,6 @@ import {
   primaryButton,
   stack,
 } from "../../components/ui/formStyles";
-import { useAction } from "../../components/ui/useAction";
 import { requestSignInLink } from "./accountApi";
 
 const heading = css({
@@ -19,32 +19,26 @@ const heading = css({
 
 export function SignInForm() {
   const [email, setEmail] = useState("");
-  const [sentTo, setSentTo] = useState<string>();
-  const { run, isPending, errorMessage } = useAction();
+  const request = useMutation({ mutationFn: requestSignInLink });
 
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    run(
-      () => requestSignInLink(email),
-      () => {
-        setSentTo(email);
-      },
-    );
+    request.mutate(email);
   };
 
   return (
     <div className={stack()}>
-      {sentTo ? (
+      {request.isSuccess ? (
         <div role="status" className={stack()}>
           <h3 className={heading}>Your link is on its way</h3>
           <p className={css({ overflowWrap: "anywhere" })}>
-            Check {sentTo} for a sign-in link. It works once and expires in 15
-            minutes.
+            Check {request.variables} for a sign-in link. It works once and
+            expires in 15 minutes.
           </p>
           <button
             type="button"
             className={link}
-            onClick={() => setSentTo(undefined)}
+            onClick={() => request.reset()}
           >
             Use a different email
           </button>
@@ -67,8 +61,12 @@ export function SignInForm() {
               onChange={(event) => setEmail(event.target.value)}
             />
           </label>
-          {errorMessage}
-          <button type="submit" className={primaryButton} disabled={isPending}>
+          {request.error && <p role="alert">{request.error.message}</p>}
+          <button
+            type="submit"
+            className={primaryButton}
+            disabled={request.isPending}
+          >
             Email me a link
           </button>
           <p className={hint}>
