@@ -3,7 +3,6 @@ import { SubmitEvent, useState } from "react";
 import { css } from "../../../styled-system/css";
 import { requestSignInLink } from "../../api/account";
 import { hint, input, link, primaryButton, stack } from "./formStyles";
-import { StartLights } from "./StartLights";
 import { useAction } from "./useAction";
 
 const heading = css({
@@ -29,7 +28,6 @@ export function SignInForm() {
 
   return (
     <div className={stack}>
-      <StartLights isOut={sentTo !== undefined} />
       {sentTo ? (
         <div role="status" className={stack}>
           <h3 className={heading}>Your link is on its way</h3>

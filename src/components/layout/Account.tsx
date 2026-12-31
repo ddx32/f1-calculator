@@ -5,7 +5,6 @@ import { useStore } from "../../store";
 import { Dialog } from "../common/Dialog";
 import { link, primaryButton, stack } from "../common/formStyles";
 import { SignInForm } from "../common/SignInForm";
-import { StartLights } from "../common/StartLights";
 import { useAction } from "../common/useAction";
 import { AccountScreen } from "./AccountScreen";
 import { MastheadButton } from "./MastheadButton";
@@ -34,7 +33,6 @@ function ConfirmSignIn({
 
   return (
     <div className={stack}>
-      <StartLights />
       <p>You opened a sign-in link. Continue to sign in on this device.</p>
       {errorMessage}
       <button
