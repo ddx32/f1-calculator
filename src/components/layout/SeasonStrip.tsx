@@ -27,7 +27,7 @@ export function SeasonStrip() {
   }`;
 
   return (
-    <div className={css({ marginTop: "1.25rem" })}>
+    <div className={css({ marginTop: "0.6rem" })}>
       <div
         className={css({
           display: "flex",

@@ -23,7 +23,7 @@ Live at <https://f1calculator.com/>. Data comes from the [Jolpica F1 API](https:
   they keep showing the prediction as it was made. Links are short, so treat saves as public.
 - **End of season.** Once every race is run, the champions are shown alongside the final standings. Between New Year
   and the first race of a new season, last season's final standings are shown instead.
-- **What's new.** The changelog (`public/changelog.md`) is available from the header.
+- **What's new.** The changelog (`public/changelog.md`) is previewed above the footer and expands.
 
 ## Tech stack
 
@@ -123,7 +123,7 @@ src/
   common/             Date and calendar helpers
   components/
     SharedSave/       Public page of a saved simulation
-    layout/           Header, season strip, What's new dialog, how-it-works band
+    layout/           Header, season strip, how-it-works band
     Standings/        Timing tower for drivers and constructors
     UpcomingRaceResults/  Simulated races and the drag-and-drop result editor
   constants/          Scoring tables, team colours and logos
