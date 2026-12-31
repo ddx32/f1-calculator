@@ -39,7 +39,7 @@ Live at <https://f1calculator.com/>. Data comes from the [Jolpica F1 API](https:
 | Lint and format | [oxlint](https://oxc.rs/docs/guide/usage/linter) and [Prettier](https://prettier.io/)                  |
 | Tests           | [Vitest 5](https://vitest.dev/), [Testing Library](https://testing-library.com/), jsdom, V8 coverage   |
 | Hosting         | [Cloudflare Workers](https://workers.cloudflare.com/): static assets plus a caching API proxy          |
-| CI              | GitHub Actions: lint, type check and tests on every pull request                                       |
+| CI              | GitHub Actions: lint, type check, build and tests on every pull request                                    |
 
 ## Getting started
 
@@ -85,7 +85,8 @@ Without a `RESEND_API_KEY`, the local Worker prints sign-in links to its termina
    and race calendar. If the season has no standings yet (the off-season), it falls back to the previous season.
 2. Each response is validated with Zod (`src/types/apiSchemas.ts`) and transformed into the app's types
    (`src/api/transforms.ts`). A failed request or an invalid response shows an error with a retry button.
-3. The calendar is expanded into events, with Sprints as separate events before their Grand Prix.
+3. The calendar is expanded into events, with Sprints as separate events before their Grand Prix. If a driver has raced
+   for several teams, the latest race's result is fetched too, to find their current one.
 4. Simulated races are stored as finishing orders. `src/services/standings.ts` adds their points to the real
    standings, and `src/services/getTitleChance.ts` works out who can still win given the points left to race for.
 
@@ -98,8 +99,8 @@ restores it without calling the API; "Reset" drops it and loads the latest seaso
 ### API proxy and caching
 
 The browser never calls Jolpica directly. `worker/index.ts` is a Cloudflare Worker that forwards
-`/api/*` to the URL in `API_URL` (set in `wrangler.toml`). It caches responses at Cloudflare's edge for an hour and
-tells browsers to cache them for 25 minutes. This keeps traffic to the community-run API low.
+`/api/*` to the URL in `API_URL` (set in `wrangler.toml`). It caches successful responses at Cloudflare's edge for an
+hour and tells browsers to cache them for 25 minutes. This keeps traffic to the community-run API low.
 
 ### Accounts
 

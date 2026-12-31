@@ -27,11 +27,7 @@ async function load(id: string) {
   const restored = restoreSnapshot(save.snapshot);
   const lastEvent =
     getLastSimulatedEvent(restored.upcomingRaceResultList) ??
-    getLastRound(
-      restored.eventSchedule,
-      save.snapshot.driverStandings.round,
-      new Date(save.createdAt * 1000),
-    );
+    getLastRound(restored.eventSchedule, save.snapshot.driverStandings);
   if (!lastEvent) return null;
   const simulation = { ...restored, lastEvent };
   return {

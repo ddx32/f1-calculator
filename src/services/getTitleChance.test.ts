@@ -43,3 +43,22 @@ test("a points tie at the end is decided on wins", () => {
   expect(first.titleChance).toBe(TitleChance.SECURED);
   expect(second.titleChance).toBe(TitleChance.NONE);
 });
+
+test("a tie ignores the wins of someone further back", () => {
+  const [leader, rival, third] = driverStandings;
+  const chances = getStandingsWithTitleChance(
+    [
+      { ...leader, points: 100, wins: 5 },
+      { ...rival, points: 100, wins: 3 },
+      { ...third, points: 90, wins: 7 },
+    ],
+    raceEvents,
+    raceEvents.at(-1)!,
+  ).map(({ titleChance }) => titleChance);
+
+  expect(chances).toEqual([
+    TitleChance.SECURED,
+    TitleChance.NONE,
+    TitleChance.NONE,
+  ]);
+});

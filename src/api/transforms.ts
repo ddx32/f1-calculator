@@ -4,7 +4,7 @@ import {
   IDriverStanding,
   IDriverStandings,
   IRace,
-  IRaceResults,
+  IRaceResultEntry,
   IRaceSchedule,
   ITime,
 } from "../types/apiSchemas";
@@ -108,19 +108,40 @@ export function transformRaceSchedule(
   };
 }
 
-/** Throws if the result isn't published or doesn't fit the standings. */
+/**
+ * The API lists every team a driver has raced for this season, in the order
+ * they joined, which doesn't say where they are now: they may have gone back.
+ * Keeps only the team from the latest race, or the last listed for drivers who
+ * weren't in it.
+ */
+export function keepCurrentTeams(
+  standings: StandingsList,
+  latestEntries: IRaceResultEntry[],
+): StandingsList {
+  const teams = new Map(
+    latestEntries.map(({ Driver, Constructor }) => [
+      Driver.driverId,
+      Constructor,
+    ]),
+  );
+  return {
+    ...standings,
+    DriverStandings: standings.DriverStandings?.map((standing) => {
+      const team = teams.get(standing.Driver.driverId);
+      return {
+        ...standing,
+        Constructors: team ? [team] : standing.Constructors.slice(-1),
+      };
+    }),
+  };
+}
+
+/** Throws if the result doesn't fit the standings. */
 export function transformRaceResults(
-  data: IRaceResults,
+  entries: IRaceResultEntry[],
   RaceEvent: RaceEvent,
   driverStandings: DriverStanding[],
 ): UpcomingRaceResult {
-  const race = data.MRData.RaceTable.Races[0];
-  const entries =
-    RaceEvent.eventType === RaceType.SPRINT_RACE
-      ? race?.SprintResults
-      : race?.Results;
-  if (!entries?.length) throw new Error(`No results for ${RaceEvent.id}`);
-
   const actual = entries.map(({ Driver, Constructor, points }, index) => {
     const standing = driverStandings.find(
       (standing) => standing.Driver.driverId === Driver.driverId,

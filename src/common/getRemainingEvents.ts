@@ -1,5 +1,9 @@
-import { RaceEvent, RaceType, UpcomingRaceResult } from "../types/entities";
-import { getEventDate } from "./getEventDate";
+import {
+  RaceEvent,
+  RaceType,
+  StandingsList,
+  UpcomingRaceResult,
+} from "../types/entities";
 
 export function getRemainingEventList(
   raceSchedule: RaceEvent[],
@@ -41,20 +45,27 @@ export function isSeasonOver(
   );
 }
 
-/** The last race that is both run and in the standings. */
+/**
+ * The last race included in the standings. After a Sprint they already have its
+ * round's number, so wins tell whether the Grand Prix is in them too: only
+ * Grands Prix count, and each has one winner.
+ */
 export function getLastRound(
   eventSchedule: RaceEvent[],
-  standingsRound: number,
-  now: Date,
+  { round, DriverStandings = [] }: StandingsList,
 ) {
-  return eventSchedule.findLast((event) => {
-    const eventDate = getEventDate(event);
-    return (
-      event.Race.round <= standingsRound &&
-      eventDate !== undefined &&
-      eventDate <= now
-    );
-  });
+  const grandsPrixRun = DriverStandings.reduce(
+    (sum, { wins }) => sum + wins,
+    0,
+  );
+  return eventSchedule.findLast(
+    ({ Race, eventType }) =>
+      Race.round < round ||
+      (Race.round === round &&
+        (eventType === RaceType.SPRINT_RACE ||
+          !Race.Sprint ||
+          grandsPrixRun >= round)),
+  );
 }
 
 /** The last simulated race, leaving out edits of races already run. */

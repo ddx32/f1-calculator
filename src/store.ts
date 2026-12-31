@@ -2,14 +2,16 @@ import { SetStateAction } from "react";
 import { create } from "zustand";
 
 import { fetchUser, User } from "./api/account";
-import { fetchApi } from "./api/api";
+import { fetchApi, fetchRaceEntries } from "./api/api";
 import { fetchSaves, SaveSummary } from "./api/saves";
 import {
   getEventsSchedule,
+  keepCurrentTeams,
   transformConstructorStandings,
   transformDriverStandings,
   transformRaceSchedule,
 } from "./api/transforms";
+import { getLastRound } from "./common/getRemainingEvents";
 import { loadSimulation, storeSimulation } from "./services/snapshot";
 import {
   ConstructorStandingsResponseSchema,
@@ -33,6 +35,24 @@ function fetchSeason(season: number) {
     ),
     fetchApi("raceSchedule", season, RaceScheduleResponseSchema),
   ]);
+}
+
+/** Finds out who drivers race for now, if any of them has changed teams. */
+async function resolveTeams(
+  driverStandings: StandingsList,
+  eventSchedule: RaceEvent[],
+) {
+  const hasSwitch = driverStandings.DriverStandings?.some(
+    ({ Constructors }) => Constructors.length > 1,
+  );
+  const lastRound = getLastRound(eventSchedule, driverStandings);
+  if (!hasSwitch || !lastRound) return driverStandings;
+  // The calculator still works without it, with a guess at their teams.
+  const entries = await fetchRaceEntries(lastRound).catch((error) => {
+    console.error(error);
+    return [];
+  });
+  return keepCurrentTeams(driverStandings, entries);
 }
 
 interface F1Store {
@@ -119,11 +139,13 @@ export const useStore = create<F1Store>((set, get) => ({
         );
       }
 
-      const driverStandings = transformDriverStandings(driverData);
+      const listedStandings = transformDriverStandings(driverData);
       const constructorStandings =
         transformConstructorStandings(constructorData);
       const raceSchedule = transformRaceSchedule(raceData);
       const eventSchedule = raceSchedule ? getEventsSchedule(raceSchedule) : [];
+      const driverStandings =
+        listedStandings && (await resolveTeams(listedStandings, eventSchedule));
 
       set({
         driverStandings,

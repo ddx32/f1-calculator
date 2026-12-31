@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { RaceResultsResponseSchema } from "../types/apiSchemas";
+import { RaceEvent, RaceType } from "../types/entities";
+
 const baseUrl = "/api";
 
 const apiPaths = {
@@ -31,4 +34,19 @@ export async function fetchApi<T>(
     console.error(error);
     throw error;
   }
+}
+
+/** The real result, in finishing order. Throws if it isn't published. */
+export async function fetchRaceEntries({ id, Race, eventType }: RaceEvent) {
+  const isSprint = eventType === RaceType.SPRINT_RACE;
+  const data = await fetchApi(
+    isSprint ? "sprintResults" : "raceResults",
+    Number(Race.season),
+    RaceResultsResponseSchema,
+    Race.round,
+  );
+  const race = data.MRData.RaceTable.Races[0];
+  const entries = isSprint ? race?.SprintResults : race?.Results;
+  if (!entries?.length) throw new Error(`No results for ${id}`);
+  return entries;
 }

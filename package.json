@@ -5,13 +5,13 @@
   "type": "module",
   "scripts": {
     "start": "vite",
-    "build": "tsc && vite build",
+    "build": "pnpm tsc && vite build",
     "lint": "oxlint && prettier --check '**/*.{js,ts,tsx}'",
     "lint:fix": "oxlint --fix && prettier --write '**/*.{js,ts,tsx}'",
     "preview": "vite preview",
     "generate-types": "wrangler types",
     "deploy": "pnpm build && wrangler deploy",
-    "tsc": "npm run generate-types && tsc --project tsconfig.app.json --noEmit && tsc --project tsconfig.node.json --noEmit",
+    "tsc": "pnpm generate-types && tsc --project tsconfig.app.json --noEmit && tsc --project tsconfig.node.json --noEmit",
     "test": "vitest",
     "coverage": "vitest run --coverage",
     "prepare": "panda codegen --clean"

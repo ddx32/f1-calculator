@@ -8,6 +8,9 @@
 - Post it to Instagram, X, Threads, Bluesky, Facebook, WhatsApp or Reddit with one button each.
 - Links to saved predictions are much shorter, and show a preview card when you post them.
 - Your simulation now survives a refresh. It's kept in your browser for 3 days, and you can reset it to load the latest standings.
+- Drivers who changed teams mid-season now score for the team they race for today.
+- On Sprint weekends, you can keep simulating the Grand Prix until its result is in the standings.
+- When drivers or teams finish level on points, the title goes to the one with more wins, whoever else won more races.
 
 ### 2026-12-25
 

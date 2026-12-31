@@ -73,7 +73,7 @@ export function getShareImageData(
       toRow(
         `${standing.Driver.givenName} ${standing.Driver.familyName}`,
         standing.Driver.familyName,
-        getTeamColor(standing.Constructors.at(-1)),
+        getTeamColor(standing.Constructors[0]),
         standing,
       ),
     ),

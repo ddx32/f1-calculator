@@ -1,11 +1,10 @@
 import { SubmitEvent, useState } from "react";
 
 import { css } from "../../../styled-system/css";
-import { fetchApi } from "../../api/api";
+import { fetchRaceEntries } from "../../api/api";
 import { transformRaceResults } from "../../api/transforms";
 import { isEdited } from "../../services/standings";
 import { useStore } from "../../store";
-import { RaceResultsResponseSchema } from "../../types/apiSchemas";
 import {
   DriverStanding,
   RaceEvent,
@@ -79,15 +78,8 @@ export function PastRaces({
     setPicked((all) => ({ ...all, [event.id]: undefined }));
     let result: UpcomingRaceResultType | null = null;
     try {
-      const data = await fetchApi(
-        event.eventType === RaceType.SPRINT_RACE
-          ? "sprintResults"
-          : "raceResults",
-        Number(event.Race.season),
-        RaceResultsResponseSchema,
-        event.Race.round,
-      );
-      result = transformRaceResults(data, event, driverStandings);
+      const entries = await fetchRaceEntries(event);
+      result = transformRaceResults(entries, event, driverStandings);
     } catch (error) {
       console.error(error);
     }

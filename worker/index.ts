@@ -6,7 +6,8 @@ import { handleSharePage, isSharePath } from "./sharePage";
 export default {
   async fetch(request, env) {
     const { origin, pathname } = new URL(request.url);
-    if (request.method !== "GET" && request.headers.get("Origin") !== origin) {
+    const isRead = request.method === "GET" || request.method === "HEAD";
+    if (!isRead && request.headers.get("Origin") !== origin) {
       return reply(403, { error: "Cross-site request refused." });
     }
     if (isAccountPath(pathname)) return handleAccount(request, env);
@@ -18,13 +19,17 @@ export default {
 
     let response = await fetch(`${env.API_URL}${path}`, {
       cf: {
-        cacheTtl: 1 * 60 * 60, // 1 hour,
         cacheEverything: true,
+        // An hour, but never keep a failure: -1 means don't cache.
+        cacheTtlByStatus: { "200-299": 60 * 60, "400-599": -1 },
       },
     });
 
     response = new Response(response.body, response);
-    response.headers.set("Cache-Control", "max-age=1500");
+    response.headers.set(
+      "Cache-Control",
+      response.ok ? "max-age=1500" : "no-store",
+    );
 
     return response;
   },
