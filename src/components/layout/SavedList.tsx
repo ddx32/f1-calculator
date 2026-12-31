@@ -6,9 +6,33 @@ import { formatUnixDate } from "../../common/formatDate";
 import { MAX_SAVES_PER_USER } from "../../constants/saves";
 import { useStore } from "../../store";
 import { CopyButton } from "../common/CopyButton";
-import { button, hint } from "../common/formStyles";
+import { hint } from "../common/formStyles";
+import { Icon } from "../common/Icon";
 import { useAction } from "../common/useAction";
 import { Mark } from "./Logo";
+
+/** Half of the bar along the bottom of a card. */
+const action = css({
+  flex: "1 0 auto",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: "0.4em",
+  height: "2.75rem",
+  padding: "0 0.4rem",
+  backgroundColor: "transparent",
+  color: "thinGray",
+  fontSize: "0.9rem",
+  fontWeight: "bold",
+  transition: "background-color 0.15s, color 0.15s",
+  _hover: { backgroundColor: "lightGray", color: "white" },
+  _focusVisible: { outlineOffset: "-2px" },
+  _disabled: { opacity: 0.6 },
+  "&[data-danger=ask]:hover, &[data-danger=confirm]": {
+    backgroundColor: "#B3170B",
+    color: "white",
+  },
+});
 
 /** Beside the picture on phones, below it on larger screens. */
 function SaveCard({ save }: { save: SaveSummary }) {
@@ -68,14 +92,13 @@ function SaveCard({ save }: { save: SaveSummary }) {
           minWidth: 0,
           display: "flex",
           flexDirection: "column",
-          gap: "0.25rem",
-          padding: "0.75rem",
         })}
       >
         <a
           href={path}
           className={css({
             fontWeight: "bold",
+            padding: "0.75rem 0.75rem 0.25rem",
             lineHeight: 1.25,
             overflowWrap: "anywhere",
             // Makes the whole card clickable, under its buttons.
@@ -84,38 +107,43 @@ function SaveCard({ save }: { save: SaveSummary }) {
         >
           {save.title}
         </a>
-        <p className={hint}>{formatUnixDate(save.createdAt)}</p>
+        <p className={hint} style={{ padding: "0 0.75rem 0.75rem" }}>
+          {formatUnixDate(save.createdAt)}
+        </p>
+        {errorMessage && (
+          <div className={css({ padding: "0 0.75rem 0.75rem" })}>
+            {errorMessage}
+          </div>
+        )}
         <div
           className={css({
             position: "relative",
             zIndex: 1,
             display: "flex",
-            flexWrap: "wrap",
-            gap: "0.5rem",
             marginTop: "auto",
-            paddingTop: "0.5rem",
-            fontSize: "0.9rem",
-            "& button": { padding: "0.4rem 0.7rem" },
+            borderTop: "1px solid token(colors.lightGray)",
+            "& > * + *": { borderLeft: "1px solid token(colors.lightGray)" },
           })}
         >
           {isDeleting ? (
             <button
               type="button"
-              className={button}
+              className={action}
               onClick={() => setIsDeleting(false)}
             >
               Keep
             </button>
           ) : (
             <CopyButton
+              className={action}
               url={window.location.origin + path}
               label={`Copy link to ${save.title}`}
             />
           )}
           <button
             type="button"
-            className={button}
-            style={isDeleting ? { backgroundColor: "#B3170B" } : undefined}
+            className={action}
+            data-danger={isDeleting ? "confirm" : "ask"}
             disabled={isPending}
             aria-label={
               isDeleting
@@ -128,9 +156,15 @@ function SaveCard({ save }: { save: SaveSummary }) {
                 : setIsDeleting(true)
             }
           >
-            {isDeleting ? "Delete forever" : "Delete"}
+            {isDeleting ? (
+              "Delete forever"
+            ) : (
+              <>
+                <Icon name="trash" />
+                Delete
+              </>
+            )}
           </button>
-          {errorMessage}
         </div>
       </div>
     </li>
