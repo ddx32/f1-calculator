@@ -1,6 +1,6 @@
 import { css } from "../../../styled-system/css";
 import { getTeamColor } from "../../constants/constructorsData";
-import { getPointsPerRace } from "../../services/pointsCalculations";
+import { getPointsForPlace } from "../../services/pointsCalculations";
 import { UpcomingRaceResult } from "../../types/entities";
 
 export function FinishingOrder({
@@ -11,7 +11,7 @@ export function FinishingOrder({
   return (
     <ol className={css({ padding: "0 0.75rem 0.75rem" })}>
       {raceResult.results.map(({ Driver, Constructors }, index) => {
-        const points = getPointsPerRace(index, raceResult.RaceEvent.eventType);
+        const points = getPointsForPlace(raceResult, index);
         return (
           <li
             key={Driver.driverId}

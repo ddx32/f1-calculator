@@ -1,10 +1,14 @@
-import { css } from "../../../styled-system/css";
+import { ReactNode } from "react";
+
+import { css, cx } from "../../../styled-system/css";
 import { getTeamColor } from "../../constants/constructorsData";
+import { isEdited } from "../../services/standings";
 import {
   RaceType,
   UpcomingRaceResult as UpcomingRaceResultType,
 } from "../../types/entities";
 import { Chevron } from "../common/Chevron";
+import { button } from "../common/formStyles";
 import { FinishingOrder } from "./FinishingOrder";
 import { RaceResultEditor } from "./RaceResultEditor/RaceResultEditor";
 
@@ -13,14 +17,21 @@ export function UpcomingRaceResult({
   setRaceResult,
   expanded,
   toggleExpanded,
+  onRemove,
+  children,
 }: {
   raceResult: UpcomingRaceResultType;
   /** Leave out to show the result read-only. */
   setRaceResult?: (result: UpcomingRaceResultType) => void;
   expanded: boolean;
   toggleExpanded: () => void;
+  /** Adds a button that takes the race off the list. */
+  onRemove?: () => void;
+  /** Shown instead of the result, e.g. while it loads. */
+  children?: ReactNode;
 }) {
   const { RaceEvent } = raceResult;
+  const edited = isEdited(raceResult);
   const isSprint = RaceEvent.eventType === RaceType.SPRINT_RACE;
 
   return (
@@ -62,8 +73,19 @@ export function UpcomingRaceResult({
         <span className={css({ flex: "1", minWidth: 0 })}>
           <span className={css({ display: "block", fontWeight: "bold" })}>
             {RaceEvent.Race.raceName}
+            {edited && (
+              <span
+                className={css({
+                  marginLeft: "0.5rem",
+                  color: "gold",
+                  fontSize: "0.8rem",
+                })}
+              >
+                Edited
+              </span>
+            )}
           </span>
-          {!expanded && (
+          {!expanded && raceResult.results.length > 0 && (
             <span
               className={css({
                 display: "flex",
@@ -97,14 +119,24 @@ export function UpcomingRaceResult({
       </button>
 
       {expanded &&
-        (setRaceResult ? (
-          <RaceResultEditor
-            raceResult={raceResult}
-            setRaceResult={setRaceResult}
-          />
-        ) : (
-          <FinishingOrder raceResult={raceResult} />
-        ))}
+        (children ||
+          (setRaceResult ? (
+            <RaceResultEditor
+              raceResult={raceResult}
+              setRaceResult={setRaceResult}
+            />
+          ) : (
+            <FinishingOrder raceResult={raceResult} />
+          )))}
+      {expanded && onRemove && (
+        <button
+          type="button"
+          className={cx(button, css({ margin: "0 0.75rem 0.75rem" }))}
+          onClick={onRemove}
+        >
+          {edited ? "Restore the real result" : "Remove from the list"}
+        </button>
+      )}
     </div>
   );
 }

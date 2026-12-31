@@ -17,6 +17,9 @@ test("ranks the simulated standings and marks champions only once decided", () =
   const simulate = (rounds: number[]) =>
     getShareImageData("Title", {
       eventSchedule,
+      lastEvent: eventSchedule.findLast((event) =>
+        rounds.includes(event.Race.round),
+      )!,
       driverStandings,
       constructorStandings:
         transformConstructorStandings(constructors)!.ConstructorStandings!,

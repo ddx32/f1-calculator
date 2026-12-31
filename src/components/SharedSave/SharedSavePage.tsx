@@ -3,6 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { css } from "../../../styled-system/css";
 import { fetchSharedSave } from "../../api/saves";
 import { formatUnixDate } from "../../common/formatDate";
+import {
+  getLastRound,
+  getLastSimulatedEvent,
+} from "../../common/getRemainingEvents";
 import { getShareImageData } from "../../services/shareImage";
 import { restoreSnapshot } from "../../services/snapshot";
 import { getStandingsAfterRounds } from "../../services/standings";
@@ -20,7 +24,16 @@ import { UpcomingRaceResult } from "../UpcomingRaceResults/UpcomingRaceResult";
 async function load(id: string) {
   const save = await fetchSharedSave(id);
   if (!save) return null;
-  const simulation = restoreSnapshot(save.snapshot);
+  const restored = restoreSnapshot(save.snapshot);
+  const lastEvent =
+    getLastSimulatedEvent(restored.upcomingRaceResultList) ??
+    getLastRound(
+      restored.eventSchedule,
+      save.snapshot.driverStandings.round,
+      new Date(save.createdAt * 1000),
+    );
+  if (!lastEvent) return null;
+  const simulation = { ...restored, lastEvent };
   return {
     ...save,
     ...simulation,
@@ -97,7 +110,7 @@ function SharedSave({ id, save }: { id: string; save: Save }) {
       </section>
 
       <Standings
-        lastRound={upcomingRaceResultList.at(-1)!.RaceEvent}
+        lastRound={save.lastEvent}
         raceSchedule={save.eventSchedule}
         driverStandings={getStandingsAfterRounds(
           driverStandings,

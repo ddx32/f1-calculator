@@ -102,4 +102,6 @@ export interface RaceEvent {
 export interface UpcomingRaceResult {
   RaceEvent: RaceEvent;
   results: RaceResult[];
+  /** Only for races already run: the real result, in finishing order. */
+  actual?: (RaceResult & { points: number })[];
 }

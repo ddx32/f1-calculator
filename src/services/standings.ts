@@ -1,6 +1,11 @@
 import { isConstructorStanding, isDriverStanding } from "../common/typeGuards";
-import { Standing, UpcomingRaceResult } from "../types/entities";
-import { getPointsPerRace } from "./pointsCalculations";
+import {
+  RaceResult,
+  RaceType,
+  Standing,
+  UpcomingRaceResult,
+} from "../types/entities";
+import { getPointsForPlace } from "./pointsCalculations";
 
 function sortPositions<T extends Standing>(entrants: T[]) {
   return entrants.sort((a, b) => {
@@ -14,46 +19,58 @@ function sortPositions<T extends Standing>(entrants: T[]) {
   });
 }
 
+/** Adds the race's points and wins, or takes them away with a sign of -1. */
+function applyResults<T extends Standing>(
+  standings: T[],
+  raceResult: UpcomingRaceResult,
+  results: RaceResult[],
+  sign: 1 | -1,
+): T[] {
+  // The championship counts Grand Prix wins only.
+  const isGrandPrix = raceResult.RaceEvent.eventType === RaceType.GRAND_PRIX;
+
+  return results.reduce((standings, currentResult, position) => {
+    const standingIndex = standings.findIndex((standing) => {
+      if (isDriverStanding(standing)) {
+        return standing.Driver.driverId === currentResult.Driver.driverId;
+      }
+
+      if (isConstructorStanding(standing)) {
+        return (
+          standing.Constructor.constructorId ===
+          currentResult.Constructors[0].constructorId
+        );
+      }
+
+      return false;
+    });
+
+    const standing = standings[standingIndex];
+    const wins = position === 0 && isGrandPrix ? 1 : 0;
+    return standings.with(standingIndex, {
+      ...standing,
+      points: standing.points + sign * getPointsForPlace(raceResult, position),
+      wins: standing.wins + sign * wins,
+    });
+  }, standings);
+}
+
 function getStandingsAfterRound<T extends Standing>(
   standings: T[],
-  upcomingRaceResult: UpcomingRaceResult,
+  raceResult: UpcomingRaceResult,
 ): T[] {
-  return upcomingRaceResult.results.reduce(
-    (standings, currentResult, position) => {
-      const standingIndex = standings.findIndex((standing) => {
-        if (isDriverStanding(standing)) {
-          return standing.Driver.driverId === currentResult.Driver.driverId;
-        }
-
-        if (isConstructorStanding(standing)) {
-          return (
-            standing.Constructor.constructorId ===
-            currentResult.Constructors[0].constructorId
-          );
-        }
-
-        return false;
-      });
-
-      const points = getPointsPerRace(
-        position,
-        upcomingRaceResult.RaceEvent.eventType,
-      );
-
-      const updatedStandings = [...standings];
-      updatedStandings[standingIndex] = {
-        ...updatedStandings[standingIndex],
-        points: standings[standingIndex].points + points,
-        wins:
-          position === 0
-            ? standings[standingIndex].wins + 1
-            : standings[standingIndex].wins,
-      };
-      return updatedStandings;
-    },
-    standings,
-  );
+  // The real standings already include races that have been run.
+  const before = raceResult.actual
+    ? applyResults(standings, raceResult, raceResult.actual, -1)
+    : standings;
+  return applyResults(before, raceResult, raceResult.results, 1);
 }
+
+/** Whether a race already run has a different finishing order. */
+export const isEdited = ({ results, actual }: UpcomingRaceResult) =>
+  !!actual?.some(
+    ({ Driver }, index) => Driver.driverId !== results[index].Driver.driverId,
+  );
 
 export function getStandingsAfterRounds<T extends Standing>(
   currentStandings: T[],

@@ -278,3 +278,44 @@ test("links get longer only when the short ones are taken", async () => {
     random.mockRestore();
   }
 });
+
+test("saves an edited past race on its own, but not one that doesn't add up", async () => {
+  const cookie = await signIn("fan@example.com");
+  const simulation = simulate();
+  const actual = simulation.driverStandings
+    // Not everyone in the standings has to have started.
+    .DriverStandings!.slice(0, 3)
+    .map(({ Driver, Constructors, points }, index) => ({
+      Driver,
+      Constructors,
+      points,
+      fastestLap: index === 0,
+    }));
+  const edited = structuredClone(
+    createSnapshot({
+      ...simulation,
+      upcomingRaceResultList: [
+        {
+          RaceEvent: getEventsSchedule(simulation.raceSchedule)[0],
+          results: actual.toReversed(),
+          actual,
+        },
+      ],
+    }),
+  );
+  const status = async (snapshot: unknown) =>
+    (await save(cookie, { title: "Edited", snapshot })).status;
+
+  expect(await status(edited)).toBe(201);
+  const [race] = restoreSnapshot(
+    SnapshotSchema.parse(JSON.parse(JSON.stringify(edited))),
+  ).upcomingRaceResultList;
+  expect(race.actual).toEqual(actual);
+
+  const unknownTeam = structuredClone(edited);
+  unknownTeam.results[0].actual![0].constructorId = "nobody";
+  expect(await status(unknownTeam)).toBe(400);
+  const missingDriver = structuredClone(edited);
+  missingDriver.results[0].driverIds.pop();
+  expect(await status(missingDriver)).toBe(400);
+});

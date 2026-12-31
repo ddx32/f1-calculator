@@ -1,7 +1,10 @@
 import { useState } from "react";
 
-import { getEventDate } from "../common/getEventDate";
-import { isSeasonOver } from "../common/getRemainingEvents";
+import {
+  getLastRound,
+  getLastSimulatedEvent,
+  isSeasonOver,
+} from "../common/getRemainingEvents";
 import { getStandingsAfterRounds } from "../services/standings";
 import { useStore } from "../store";
 import { LoadError } from "./LoadError";
@@ -9,7 +12,11 @@ import { LoadingLayout } from "./LoadingLayout";
 import { NoSeasonData } from "./NoSeasonData";
 import { SeasonComplete } from "./SeasonComplete";
 import { Standings } from "./Standings/Standings";
+import { PastRaces } from "./UpcomingRaceResults/PastRaces";
+import { SaveSimulation } from "./UpcomingRaceResults/SaveSimulation";
 import { UpcomingRaceResultList } from "./UpcomingRaceResults/UpcomingRaceResultList";
+
+const NO_DATA = "There is no data available or the season has not started yet!";
 
 export function StandingsController() {
   const raceSchedule = useStore((s) => s.raceSchedule);
@@ -19,6 +26,7 @@ export function StandingsController() {
   const isLoading = useStore((s) => s.isLoading);
   const isError = useStore((s) => s.isError);
   const fetchAll = useStore((s) => s.fetchAll);
+  const restoredFrom = useStore((s) => s.restoredFrom);
 
   const upcomingRaceResultList = useStore((s) => s.upcomingRaceResultList);
   const setUpcomingRaceResultList = useStore(
@@ -40,26 +48,22 @@ export function StandingsController() {
   }
 
   if (!hasRequiredData) {
-    return (
-      <NoSeasonData>
-        There is no data available or the season has not started yet!
-      </NoSeasonData>
-    );
+    return <NoSeasonData>{NO_DATA}</NoSeasonData>;
   }
 
-  const reversedSchedule = eventSchedule.toReversed();
+  // Restored standings are from then, so later races aren't in them.
+  const lastRound = getLastRound(
+    eventSchedule,
+    driverStandings.round,
+    restoredFrom === undefined ? now : new Date(restoredFrom),
+  );
+  if (!lastRound) {
+    return <NoSeasonData>{NO_DATA}</NoSeasonData>;
+  }
 
-  const lastRoundIndex = reversedSchedule.findIndex((event) => {
-    const eventDate = getEventDate(event);
-    return (
-      event.Race.round <= (driverStandings?.round || 0) &&
-      eventDate !== undefined &&
-      eventDate <= now
-    );
-  });
-
-  const lastRound = reversedSchedule[lastRoundIndex];
-  const lastCalculatedRound = upcomingRaceResultList.at(-1)?.RaceEvent;
+  const upcoming = upcomingRaceResultList.filter(({ actual }) => !actual);
+  const lastEvent = getLastSimulatedEvent(upcomingRaceResultList) ?? lastRound;
+  const hasChanges = upcomingRaceResultList.length > 0;
   const calculatedResults = {
     drivers: getStandingsAfterRounds(
       driverStandings.DriverStandings || [],
@@ -77,30 +81,37 @@ export function StandingsController() {
 
   return (
     <>
-      {seasonOver && driverChampion && constructorChampion ? (
-        <SeasonComplete
-          eventSchedule={eventSchedule}
-          driverChampion={driverChampion}
-          constructorChampion={constructorChampion}
-        />
-      ) : (
-        <UpcomingRaceResultList
-          raceSchedule={eventSchedule}
-          lastRound={lastRound}
+      <div>
+        {seasonOver && driverChampion && constructorChampion ? (
+          <SeasonComplete
+            eventSchedule={eventSchedule}
+            driverChampion={driverChampion}
+            constructorChampion={constructorChampion}
+          />
+        ) : (
+          <UpcomingRaceResultList
+            raceSchedule={eventSchedule}
+            lastRound={lastRound}
+            driverStandings={driverStandings.DriverStandings || []}
+            upcomingRaceResultList={upcoming}
+            setUpcomingRaceResultList={setUpcomingRaceResultList}
+          />
+        )}
+        {hasChanges && <SaveSimulation lastEvent={lastEvent} />}
+        <PastRaces
+          events={eventSchedule.slice(0, eventSchedule.indexOf(lastRound) + 1)}
           driverStandings={driverStandings.DriverStandings || []}
-          upcomingRaceResultList={upcomingRaceResultList}
-          setUpcomingRaceResultList={setUpcomingRaceResultList}
         />
-      )}
+      </div>
 
       <Standings
-        lastRound={lastCalculatedRound || lastRound}
+        lastRound={lastEvent}
         raceSchedule={eventSchedule}
         driverStandings={calculatedResults.drivers}
         constructorStandings={calculatedResults.constructors}
-        isFinal={seasonOver}
+        isFinal={seasonOver && !hasChanges}
         actualStandings={
-          upcomingRaceResultList.length > 0
+          hasChanges
             ? {
                 drivers: driverStandings.DriverStandings ?? [],
                 constructors: constructorStandings.ConstructorStandings ?? [],

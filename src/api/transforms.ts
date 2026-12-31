@@ -4,14 +4,17 @@ import {
   IDriverStanding,
   IDriverStandings,
   IRace,
+  IRaceResults,
   IRaceSchedule,
   ITime,
 } from "../types/apiSchemas";
 import {
+  DriverStanding,
   RaceEvent,
   RaceTable,
   RaceType,
   StandingsList,
+  UpcomingRaceResult,
 } from "../types/entities";
 
 export function transformDriverStandings(data: IDriverStandings) {
@@ -103,6 +106,35 @@ export function transformRaceSchedule(
       },
     })),
   };
+}
+
+/** Throws if the result isn't published or doesn't fit the standings. */
+export function transformRaceResults(
+  data: IRaceResults,
+  RaceEvent: RaceEvent,
+  driverStandings: DriverStanding[],
+): UpcomingRaceResult {
+  const race = data.MRData.RaceTable.Races[0];
+  const entries =
+    RaceEvent.eventType === RaceType.SPRINT_RACE
+      ? race?.SprintResults
+      : race?.Results;
+  if (!entries?.length) throw new Error(`No results for ${RaceEvent.id}`);
+
+  const actual = entries.map(({ Driver, Constructor, points }, index) => {
+    const standing = driverStandings.find(
+      (standing) => standing.Driver.driverId === Driver.driverId,
+    );
+    if (!standing) throw new Error(`Unknown driver ${Driver.driverId}`);
+    return {
+      Driver: standing.Driver,
+      // The team they drove for in this race.
+      Constructors: [Constructor],
+      fastestLap: index === 0,
+      points,
+    };
+  });
+  return { RaceEvent, results: actual, actual };
 }
 
 export function getEventsSchedule(raceSchedule: RaceTable): RaceEvent[] {

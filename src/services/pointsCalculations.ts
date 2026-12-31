@@ -1,5 +1,5 @@
 import { POINTS_PER_POSITION } from "../constants/scoring";
-import { RaceType } from "../types/entities";
+import { RaceType, UpcomingRaceResult } from "../types/entities";
 
 export function getPointsPerRace(
   index: number,
@@ -20,3 +20,11 @@ export function getPointsPerRace(
 
   return 0;
 }
+
+/** Points for a place in this race. Races already run keep what each place
+ * really paid, which can differ from the usual, e.g. in a shortened race. */
+export const getPointsForPlace = (
+  { RaceEvent, actual }: UpcomingRaceResult,
+  index: number,
+): number =>
+  actual ? actual[index].points : getPointsPerRace(index, RaceEvent.eventType);

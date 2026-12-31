@@ -38,10 +38,11 @@ export function getShareImageData(
     driverStandings: DriverStanding[];
     constructorStandings: ConstructorStanding[];
     upcomingRaceResultList: UpcomingRaceResult[];
+    /** The last race run or simulated. */
+    lastEvent: RaceEvent;
   },
 ): ShareImageData {
-  const { eventSchedule, upcomingRaceResultList } = simulation;
-  const lastEvent = upcomingRaceResultList.at(-1)!.RaceEvent;
+  const { eventSchedule, upcomingRaceResultList, lastEvent } = simulation;
   const project = <T extends DriverStanding | ConstructorStanding>(
     standings: T[],
   ) =>

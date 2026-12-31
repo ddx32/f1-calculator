@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { getEventsSchedule } from "../api/transforms";
 import {
+  ConstructorStanding,
   DriverStanding,
   RaceEvent,
   RaceTable,
@@ -30,7 +31,22 @@ const standingFields = {
 };
 
 const SimulatedResultsSchema = z
-  .array(z.object({ eventId: z.string(), driverIds: z.array(z.string()) }))
+  .array(
+    z.object({
+      eventId: z.string(),
+      driverIds: z.array(z.string()),
+      // Only for edited races that had already been run: the real result.
+      actual: z
+        .array(
+          z.object({
+            driverId: z.string(),
+            constructorId: z.string(),
+            points: z.number(),
+          }),
+        )
+        .optional(),
+    }),
+  )
   .min(1);
 
 export const SnapshotSchema = z.object({
@@ -101,30 +117,61 @@ type SimulatedResults = z.infer<typeof SimulatedResultsSchema>;
 export const toSimulatedResults = (
   upcomingRaceResultList: UpcomingRaceResult[],
 ): SimulatedResults =>
-  upcomingRaceResultList.map(({ RaceEvent, results }) => ({
+  upcomingRaceResultList.map(({ RaceEvent, results, actual }) => ({
     eventId: RaceEvent.id,
     driverIds: results.map(({ Driver }) => Driver.driverId),
+    actual: actual?.map(({ Driver, Constructors, points }) => ({
+      driverId: Driver.driverId,
+      constructorId: Constructors[0].constructorId,
+      points,
+    })),
   }));
 
-/** Throws if the results don't fit the calendar and the drivers. */
+/** Throws if the results don't fit the calendar, the drivers and the teams. */
 function fromSimulatedResults(
   simulated: SimulatedResults,
   eventSchedule: RaceEvent[],
   driverStandings: DriverStanding[],
+  constructorStandings: ConstructorStanding[],
 ): UpcomingRaceResult[] {
   const drivers = new Map(
     driverStandings.map((standing) => [standing.Driver.driverId, standing]),
   );
+  const teams = new Map(
+    constructorStandings.map(({ Constructor }) => [
+      Constructor.constructorId,
+      Constructor,
+    ]),
+  );
   let previousIndex = -1;
 
-  return simulated.map(({ eventId, driverIds }) => {
+  return simulated.map(({ eventId, driverIds, actual: actualIds }) => {
     const index = eventSchedule.findIndex((event) => event.id === eventId);
     if (index <= previousIndex) throw new Error(`Unexpected event ${eventId}`);
     previousIndex = index;
 
+    const actual = actualIds?.map(
+      ({ driverId, constructorId, points }, position) => {
+        const standing = drivers.get(driverId);
+        const team = teams.get(constructorId);
+        if (!standing || !team) throw new Error(`Unknown entry ${driverId}`);
+        return {
+          Driver: standing.Driver,
+          Constructors: [team],
+          fastestLap: position === 0,
+          points,
+        };
+      },
+    );
+    // Not everyone in the standings started every race that has been run.
+    const entrants = actual
+      ? new Map(actual.map((entry) => [entry.Driver.driverId, entry]))
+      : drivers;
+
     if (
-      driverIds.length !== drivers.size ||
-      new Set(driverIds).size !== drivers.size
+      driverIds.length !== (actual?.length ?? drivers.size) ||
+      driverIds.length !== entrants.size ||
+      new Set(driverIds).size !== entrants.size
     ) {
       throw new Error(`Incomplete finishing order for ${eventId}`);
     }
@@ -132,14 +179,15 @@ function fromSimulatedResults(
     return {
       RaceEvent: eventSchedule[index],
       results: driverIds.map((driverId, position) => {
-        const standing = drivers.get(driverId);
-        if (!standing) throw new Error(`Unknown driver ${driverId}`);
+        const entrant = entrants.get(driverId);
+        if (!entrant) throw new Error(`Unknown driver ${driverId}`);
         return {
-          Driver: standing.Driver,
-          Constructors: standing.Constructors,
+          Driver: entrant.Driver,
+          Constructors: entrant.Constructors,
           fastestLap: position === 0,
         };
       }),
+      ...(actual && { actual }),
     };
   });
 }
@@ -167,6 +215,7 @@ export function restoreSnapshot(snapshot: Snapshot) {
       snapshot.results,
       eventSchedule,
       DriverStandings,
+      ConstructorStandings,
     ),
   };
 }

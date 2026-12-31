@@ -135,3 +135,24 @@ export type IConstructorStandings = z.infer<
   typeof ConstructorStandingsResponseSchema
 >;
 export type IRaceSchedule = z.infer<typeof RaceScheduleResponseSchema>;
+
+const ResultSchema = z.looseObject({
+  points: z.coerce.number(),
+  Driver: z.looseObject({ driverId: z.string() }),
+  Constructor: ConstructorSchema,
+});
+
+export const RaceResultsResponseSchema = z.looseObject({
+  MRData: z.looseObject({
+    RaceTable: z.looseObject({
+      Races: z.array(
+        z.looseObject({
+          Results: z.array(ResultSchema).optional(),
+          SprintResults: z.array(ResultSchema).optional(),
+        }),
+      ),
+    }),
+  }),
+});
+
+export type IRaceResults = z.infer<typeof RaceResultsResponseSchema>;
