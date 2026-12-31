@@ -1,9 +1,9 @@
 import { z } from "zod";
 
+import { MAX_SAVES_PER_USER } from "../src/constants/saves";
 import { restoreSnapshot, SnapshotSchema } from "../src/services/snapshot";
 import { getUser, now, parseBody, reply } from "./account";
 
-const MAX_SAVES_PER_USER = 20;
 // Links start at 4 characters, about 600,000 combinations, and only get longer
 // when several picks in a row are taken. No vowels or lookalikes, so they don't
 // spell words and are easy to type.

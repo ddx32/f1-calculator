@@ -1,20 +1,13 @@
-import { SubmitEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { css } from "../../../styled-system/css";
-import {
-  deleteAccount,
-  setUsername,
-  signOut,
-  User,
-  verifySignInLink,
-} from "../../api/account";
+import { verifySignInLink } from "../../api/account";
 import { useStore } from "../../store";
 import { Dialog } from "../common/Dialog";
-import { button, hint, input, link, stack } from "../common/formStyles";
+import { link, primaryButton, stack } from "../common/formStyles";
 import { SignInForm } from "../common/SignInForm";
 import { useAction } from "../common/useAction";
+import { AccountScreen } from "./AccountScreen";
 import { MastheadButton } from "./MastheadButton";
-import { SavedList } from "./SavedList";
 
 /** A click is needed so that email scanners opening the link don't use it up. */
 function ConfirmSignIn({
@@ -44,7 +37,7 @@ function ConfirmSignIn({
       {errorMessage}
       <button
         type="button"
-        className={button}
+        className={primaryButton}
         disabled={isPending}
         onClick={confirm}
       >
@@ -53,89 +46,6 @@ function ConfirmSignIn({
       <button type="button" className={link} onClick={onCancel}>
         Request a new link
       </button>
-    </div>
-  );
-}
-
-function AccountSettings({ user }: { user: User }) {
-  const fetchUser = useStore((s) => s.fetchUser);
-  const [username, setUsernameInput] = useState(user.username ?? "");
-  const [isDeleting, setIsDeleting] = useState(false);
-  const { run, isPending, errorMessage } = useAction();
-
-  const save = (event: SubmitEvent) => {
-    event.preventDefault();
-    run(() => setUsername(username || null), fetchUser);
-  };
-
-  return (
-    <div className={stack}>
-      <p>Signed in as {user.email}</p>
-      <SavedList />
-      <form onSubmit={save} className={stack}>
-        <label className={css({ width: "100%" })}>
-          Username (optional)
-          <input
-            className={input}
-            autoComplete="username"
-            pattern="[A-Za-z0-9_]{3,20}"
-            title="3 to 20 letters, digits or underscores"
-            value={username}
-            onChange={(event) => setUsernameInput(event.target.value)}
-          />
-        </label>
-        <p className={hint}>
-          3 to 20 letters, digits or underscores. Usernames are public; your
-          email never is.
-        </p>
-        <button
-          type="submit"
-          className={button}
-          disabled={isPending || username === (user.username ?? "")}
-        >
-          Save username
-        </button>
-      </form>
-      {errorMessage}
-      <div
-        className={css({ display: "flex", flexWrap: "wrap", gap: "0.75rem" })}
-      >
-        <button
-          type="button"
-          className={button}
-          disabled={isPending}
-          onClick={() => run(signOut, fetchUser)}
-        >
-          Sign out
-        </button>
-        {isDeleting ? (
-          <>
-            <button
-              type="button"
-              className={button}
-              disabled={isPending}
-              onClick={() => run(deleteAccount, fetchUser)}
-            >
-              Permanently delete my account and saves
-            </button>
-            <button
-              type="button"
-              className={button}
-              onClick={() => setIsDeleting(false)}
-            >
-              Keep it
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className={button}
-            onClick={() => setIsDeleting(true)}
-          >
-            Delete account
-          </button>
-        )}
-      </div>
     </div>
   );
 }
@@ -184,7 +94,11 @@ export function Account() {
         {user ? (user.username ?? "Account") : "Sign in"}
       </MastheadButton>
 
-      <Dialog ref={dialog} title={user && !token ? "Your account" : "Sign in"}>
+      <Dialog
+        ref={dialog}
+        title={user && !token ? "Your account" : "Sign in"}
+        isFullScreen={Boolean(user && !token)}
+      >
         {token ? (
           <ConfirmSignIn
             token={token}
@@ -196,7 +110,7 @@ export function Account() {
             onCancel={() => setToken(undefined)}
           />
         ) : user ? (
-          <AccountSettings key={user.email} user={user} />
+          <AccountScreen key={user.email} user={user} />
         ) : (
           <SignInForm />
         )}

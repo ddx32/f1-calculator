@@ -6,23 +6,12 @@ import { getShareImageData, ShareStyle } from "../../services/shareImage";
 import { useStore } from "../../store";
 import { RaceEvent, RaceType } from "../../types/entities";
 import { Dialog } from "../common/Dialog";
-import { hint, input, stack } from "../common/formStyles";
+import { hint, input, primaryButton, stack } from "../common/formStyles";
 import { SharePanel } from "../common/SharePanel";
 import { SignInForm } from "../common/SignInForm";
 import { useAction } from "../common/useAction";
 
 const narrow = css({ maxWidth: "36rem", margin: "0 auto" });
-
-const primary = css({
-  width: "100%",
-  padding: "0.75rem",
-  backgroundColor: "gold",
-  color: "black",
-  border: "none",
-  fontWeight: "bold",
-  _hover: { opacity: 0.9 },
-  _disabled: { opacity: 0.6 },
-});
 
 /** lastEvent: the last race run or simulated. */
 function SaveForm({ lastEvent }: { lastEvent: RaceEvent }) {
@@ -96,7 +85,7 @@ function SaveForm({ lastEvent }: { lastEvent: RaceEvent }) {
             />
           </label>
           {errorMessage}
-          <button type="submit" className={primary} disabled={isPending}>
+          <button type="submit" className={primaryButton} disabled={isPending}>
             {isPending ? "Saving…" : "Save and get a link"}
           </button>
           <p className={hint}>
@@ -125,7 +114,7 @@ export function SaveSimulation({ lastEvent }: { lastEvent: RaceEvent }) {
       <button
         type="button"
         onClick={open}
-        className={primary}
+        className={primaryButton}
         style={{ marginTop: "0.5rem" }}
       >
         Save &amp; share

@@ -1,5 +1,6 @@
 ### 2026-12-31
 
+- A new account screen. Your saved simulations are now cards with their images, and you can copy a link without opening one.
 - New logo and header. This list moved to the bottom of the page.
 - Rewrite history: pick a Grand Prix or Sprint that has already been run, change its result and see what it would have meant for the title. It works after the season's end too, and edits can be saved and shared.
 - Simulated Sprint wins no longer count as wins when drivers are level on points, matching the official rules.

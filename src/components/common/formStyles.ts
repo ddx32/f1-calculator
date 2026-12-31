@@ -24,3 +24,13 @@ export const button = css({
   _hover: { backgroundColor: "lightGray" },
   _disabled: { opacity: 0.6 },
 });
+export const primaryButton = css({
+  width: "100%",
+  padding: "0.75rem",
+  backgroundColor: "gold",
+  color: "black",
+  border: "none",
+  fontWeight: "bold",
+  _hover: { opacity: 0.9 },
+  _disabled: { opacity: 0.6 },
+});

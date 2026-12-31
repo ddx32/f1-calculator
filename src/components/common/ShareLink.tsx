@@ -1,20 +1,9 @@
-import { useState } from "react";
-
 import { css, cx } from "../../../styled-system/css";
-import { button, input } from "./formStyles";
+import { CopyButton } from "./CopyButton";
+import { input } from "./formStyles";
 
 export function ShareLink({ id }: { id: string }) {
-  const [copied, setCopied] = useState(false);
   const url = `${window.location.origin}/s/${id}`;
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      // Not allowed: the link can still be selected and copied by hand.
-    }
-  };
 
   return (
     <div
@@ -33,13 +22,7 @@ export function ShareLink({ id }: { id: string }) {
         value={url}
         onFocus={(event) => event.target.select()}
       />
-      <button
-        type="button"
-        className={cx(button, css({ flexShrink: 0 }))}
-        onClick={copy}
-      >
-        <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
-      </button>
+      <CopyButton url={url} />
     </div>
   );
 }
