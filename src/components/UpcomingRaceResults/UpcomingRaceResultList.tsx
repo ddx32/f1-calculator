@@ -13,14 +13,15 @@ import {
 import { SectionHeader } from "../common/SectionHeader";
 import { AddNextRaceResults } from "./AddNextRaceResults";
 import { RemoveLastRaceResult } from "./RemoveLastRaceResult";
-import { SaveSimulation } from "./SaveSimulation";
 import { UpcomingRaceResult as UpcomingRaceResultComponent } from "./UpcomingRaceResult";
 
 type Props = {
   lastRound: RaceEvent;
   raceSchedule: RaceEvent[];
   driverStandings: DriverStanding[];
+  /** Without edits of past races. */
   upcomingRaceResultList: UpcomingRaceResult[];
+  /** Gets those edits too, before the upcoming races. */
   setUpcomingRaceResultList: (
     update: SetStateAction<UpcomingRaceResult[]>,
   ) => void;
@@ -90,15 +91,12 @@ export function UpcomingRaceResultList({
     setCurrentExpanded(expanded);
   };
 
-  const createSetRaceResultFn =
-    (index: number) => (result: UpcomingRaceResult) => {
-      const updatedResults = [...upcomingRaceResultList].map(
-        (currentResult, currentIndex) => {
-          return index === currentIndex ? result : currentResult;
-        },
-      );
-      setUpcomingRaceResultList(updatedResults);
-    };
+  const setRaceResult = (result: UpcomingRaceResult) =>
+    setUpcomingRaceResultList((prevState) =>
+      prevState.map((current) =>
+        current.RaceEvent.id === result.RaceEvent.id ? result : current,
+      ),
+    );
 
   return (
     <section>
@@ -110,7 +108,7 @@ export function UpcomingRaceResultList({
           <UpcomingRaceResultComponent
             key={raceResult.RaceEvent.id}
             raceResult={raceResult}
-            setRaceResult={createSetRaceResultFn(index)}
+            setRaceResult={setRaceResult}
             expanded={index === currentExpanded}
             toggleExpanded={toggleExpanded(index)}
           />
@@ -124,10 +122,7 @@ export function UpcomingRaceResultList({
       )}
 
       {upcomingRaceResultList.length > 0 && (
-        <>
-          <RemoveLastRaceResult onClick={removeLastRace} />
-          <SaveSimulation />
-        </>
+        <RemoveLastRaceResult onClick={removeLastRace} />
       )}
     </section>
   );

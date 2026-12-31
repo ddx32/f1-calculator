@@ -1,6 +1,8 @@
 ### 2026-12-31
 
 - New logo and header. This list moved to the bottom of the page.
+- Rewrite history: pick a Grand Prix or Sprint that has already been run, change its result and see what it would have meant for the title. It works after the season's end too, and edits can be saved and shared.
+- Simulated Sprint wins no longer count as wins when drivers are level on points, matching the official rules.
 - Share your prediction as an image: a story with every constructor, or a square post. Swipe through nine styles to pick one.
 - Post it to Instagram, X, Threads, Bluesky, Facebook, WhatsApp or Reddit with one button each.
 - Links to saved predictions are much shorter, and show a preview card when you post them.

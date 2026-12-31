@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import {
   grandPrixEvent,
@@ -7,6 +7,7 @@ import {
 } from "../../fixtures/sprintWeekend";
 import { RaceEvent, RaceType } from "../types/entities";
 import { getEventDate } from "./getEventDate";
+import { getLastRound } from "./getRemainingEvents";
 
 describe("getEventDate", () => {
   test("returns Sprint date for a sprint race event", () => {
@@ -48,70 +49,49 @@ describe("getEventDate", () => {
 });
 
 describe("lastRoundIndex logic during sprint weekend", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  function findLastRound(
-    eventSchedule: RaceEvent[],
-    standingsRound: number,
-    now: Date,
-  ) {
-    const reversedSchedule = eventSchedule.toReversed();
-    const lastRoundIndex = reversedSchedule.findIndex((event) => {
-      const eventDate = getEventDate(event);
-      return (
-        event.Race.round <= standingsRound &&
-        eventDate !== undefined &&
-        eventDate <= now
-      );
-    });
-    return reversedSchedule[lastRoundIndex];
-  }
-
   test("after sprint only: lastRound is the sprint, not the GP", () => {
     // Between sprint (Apr 23 14:30Z) and GP (Apr 24 13:00Z)
     const now = new Date("2022-04-23T18:00:00Z");
-    const lastRound = findLastRound(sprintWeekendSchedule, 4, now);
+    const lastRound = getLastRound(sprintWeekendSchedule, 4, now);
 
     expect(lastRound).toBeDefined();
-    expect(lastRound.eventType).toBe(RaceType.SPRINT_RACE);
-    expect(lastRound.id).toBe("4-s");
+    expect(lastRound?.eventType).toBe(RaceType.SPRINT_RACE);
+    expect(lastRound?.id).toBe("4-s");
   });
 
   test("after both sprint and GP: lastRound is the GP", () => {
     // After GP (Apr 24 13:00Z)
     const now = new Date("2022-04-24T16:00:00Z");
-    const lastRound = findLastRound(sprintWeekendSchedule, 4, now);
+    const lastRound = getLastRound(sprintWeekendSchedule, 4, now);
 
     expect(lastRound).toBeDefined();
-    expect(lastRound.eventType).toBe(RaceType.GRAND_PRIX);
-    expect(lastRound.id).toBe("4");
+    expect(lastRound?.eventType).toBe(RaceType.GRAND_PRIX);
+    expect(lastRound?.id).toBe("4");
   });
 
   test("before any events in the round: no match", () => {
     // Before sprint (Apr 23 14:30Z), standings still at round 3
     const now = new Date("2022-04-22T10:00:00Z");
-    const lastRound = findLastRound(sprintWeekendSchedule, 3, now);
+    const lastRound = getLastRound(sprintWeekendSchedule, 3, now);
 
     // Round 3 (Australian GP on Apr 10) is in the past, so it should match
     expect(lastRound).toBeDefined();
-    expect(lastRound.Race.round).toBe(3);
+    expect(lastRound?.Race.round).toBe(3);
   });
 
   test("normal weekend after GP: lastRound is the GP", () => {
     // After Australian GP (Apr 10 05:00Z)
     const now = new Date("2022-04-10T08:00:00Z");
-    const lastRound = findLastRound(sprintWeekendSchedule, 3, now);
+    const lastRound = getLastRound(sprintWeekendSchedule, 3, now);
 
     expect(lastRound).toBeDefined();
-    expect(lastRound.eventType).toBe(RaceType.GRAND_PRIX);
-    expect(lastRound.Race.round).toBe(3);
+    expect(lastRound?.eventType).toBe(RaceType.GRAND_PRIX);
+    expect(lastRound?.Race.round).toBe(3);
   });
 
   test("no races yet: returns undefined", () => {
     const now = new Date("2022-01-01T00:00:00Z");
-    const lastRound = findLastRound(sprintWeekendSchedule, 0, now);
+    const lastRound = getLastRound(sprintWeekendSchedule, 0, now);
 
     expect(lastRound).toBeUndefined();
   });

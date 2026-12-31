@@ -40,7 +40,8 @@ interface F1Store {
   constructorStandings: StandingsList | undefined;
   raceSchedule: RaceTable | undefined;
   eventSchedule: RaceEvent[];
-  /** Races the user has simulated, in calendar order. */
+  /** Races the user has simulated, in calendar order. Edited races that have
+   * already been run come first, and have `actual`. */
   upcomingRaceResultList: UpcomingRaceResult[];
   setUpcomingRaceResultList: (
     update: SetStateAction<UpcomingRaceResult[]>,

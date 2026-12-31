@@ -1,4 +1,5 @@
-import { RaceEvent, RaceType } from "../types/entities";
+import { RaceEvent, RaceType, UpcomingRaceResult } from "../types/entities";
+import { getEventDate } from "./getEventDate";
 
 export function getRemainingEventList(
   raceSchedule: RaceEvent[],
@@ -39,3 +40,23 @@ export function isSeasonOver(
     getRemainingEventList(raceSchedule, lastRound).length === 0
   );
 }
+
+/** The last race that is both run and in the standings. */
+export function getLastRound(
+  eventSchedule: RaceEvent[],
+  standingsRound: number,
+  now: Date,
+) {
+  return eventSchedule.findLast((event) => {
+    const eventDate = getEventDate(event);
+    return (
+      event.Race.round <= standingsRound &&
+      eventDate !== undefined &&
+      eventDate <= now
+    );
+  });
+}
+
+/** The last simulated race, leaving out edits of races already run. */
+export const getLastSimulatedEvent = (raceResultList: UpcomingRaceResult[]) =>
+  raceResultList.findLast(({ actual }) => !actual)?.RaceEvent;

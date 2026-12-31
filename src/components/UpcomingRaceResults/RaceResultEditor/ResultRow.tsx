@@ -3,8 +3,7 @@ import { CSS } from "@dnd-kit/utilities";
 
 import { css } from "../../../../styled-system/css";
 import { getTeamColor } from "../../../constants/constructorsData";
-import { getPointsPerRace } from "../../../services/pointsCalculations";
-import { RaceResult, RaceType } from "../../../types/entities";
+import { RaceResult } from "../../../types/entities";
 
 const resultRow = css({
   display: "flex",
@@ -21,14 +20,13 @@ const resultRow = css({
 export function ResultRow({
   result,
   index,
-  raceType,
+  points,
 }: {
   result: RaceResult;
   index: number;
-  raceType: RaceType;
+  points: number;
 }) {
   const position = index + 1;
-  const pointsGained = getPointsPerRace(index, raceType);
 
   const {
     attributes,
@@ -85,7 +83,7 @@ export function ResultRow({
           fontVariantNumeric: "tabular-nums",
         })}
       >
-        {pointsGained > 0 && `+${pointsGained}`}
+        {points > 0 && `+${points}`}
       </span>
     </div>
   );

@@ -14,6 +14,8 @@ Live at <https://f1calculator.com/>. Data comes from the [Jolpica F1 API](https:
   the gap to the leader and each contender's title status.
 - **Race simulation.** Add the remaining Grands Prix and Sprints in calendar order and drag drivers into a finishing
   order (mouse, touch or keyboard). Points follow the official scoring for each race type.
+- **Edit past races.** Pick a Grand Prix or Sprint already run and change its finishing order,
+  during the season or after it. Each place keeps the points it really paid.
 - **Projected standings.** The standings update as you go, with animated position changes and arrows showing places
   gained and lost against the real standings.
 - **Title chances.** An outlined trophy marks every driver and team that can still mathematically win; a gold one
@@ -86,6 +88,9 @@ Without a `RESEND_API_KEY`, the local Worker prints sign-in links to its termina
 3. The calendar is expanded into events, with Sprints as separate events before their Grand Prix.
 4. Simulated races are stored as finishing orders. `src/services/standings.ts` adds their points to the real
    standings, and `src/services/getTitleChance.ts` works out who can still win given the points left to race for.
+
+Real results are fetched one race at a time, when a past race is picked for editing. An edited race is kept next to the
+simulated ones with its real result (`actual`), which is subtracted from the standings before the new order is added.
 
 Each change to the simulation is also kept in `localStorage` for 3 days, with the standings it's based on. A refresh
 restores it without calling the API; "Reset" drops it and loads the latest season.

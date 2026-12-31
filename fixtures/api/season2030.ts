@@ -10,6 +10,7 @@ import type {
   IConstructorStandings,
   IDriverStandings,
   IRace,
+  IRaceResults,
   IRaceSchedule,
 } from "../../src/types/apiSchemas";
 
@@ -199,6 +200,25 @@ function constructorStandings(
               },
             ]
           : [],
+      },
+    },
+  };
+}
+
+/** Any round's result: Russell, Leclerc, Antonelli, Bottas. A Sprint's if asked. */
+export function raceResults(isSprint: boolean): IRaceResults {
+  const points = isSprint ? [8, 7, 6, 5] : [25, 18, 15, 12];
+  const results = (["russell", "leclerc", "antonelli", "bottas"] as const).map(
+    (driverId, index) => ({
+      points: points[index],
+      Driver: { driverId },
+      Constructor: constructors[drivers[driverId].team],
+    }),
+  );
+  return {
+    MRData: {
+      RaceTable: {
+        Races: [isSprint ? { SprintResults: results } : { Results: results }],
       },
     },
   };

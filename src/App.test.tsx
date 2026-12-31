@@ -377,6 +377,133 @@ describe("simulating upcoming races", () => {
   });
 });
 
+describe("editing past races", () => {
+  async function pick(
+    user: ReturnType<typeof renderApp>["user"],
+    race: string,
+  ) {
+    await user.selectOptions(screen.getByLabelText("Edit a past race"), race);
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+  }
+
+  /** Drops the first driver of the open race to second. */
+  async function swapTopTwo(user: ReturnType<typeof renderApp>["user"]) {
+    await waitFor(() => expect(resultRows()).toHaveLength(4));
+    resultRows()[0].focus();
+    await user.keyboard("[Space]");
+    await user.keyboard("[ArrowDown]");
+    await user.keyboard("[Space]");
+  }
+
+  test("lists only picked races, and restoring one takes it off the list", async () => {
+    mockRowLayout();
+    const { user, fetchMock } = renderApp(scenarios.afterRound1);
+    await loaded();
+    const resultCalls = () =>
+      fetchMock.mock.calls.filter(([url]) => /results\/$/.test(String(url)))
+        .length;
+    const real = tower("Drivers");
+    const bahrain = () =>
+      screen.queryByRole("button", { name: /Bahrain Grand Prix/ });
+    expect(bahrain()).toBeNull();
+
+    expect(resultCalls()).toBe(0);
+    await pick(user, "R1 Bahrain Grand Prix");
+    expect(bahrain()).toBeTruthy();
+    // It was the only one to pick.
+    expect(screen.queryByLabelText("Edit a past race")).toBeNull();
+    await swapTopTwo(user);
+    expect(resultCalls()).toBe(1);
+
+    // The real result is replaced, not added to.
+    const swapped = [
+      ["Charles Leclerc", "25"],
+      ["George Russell", "18"],
+      ["Andrea Kimi Antonelli", "15"],
+      ["Valtteri Bottas", "12"],
+    ];
+    expect(tower("Drivers")).toEqual(swapped);
+    expect(tower("Constructors")[0]).toEqual(["Mercedes", "33"]);
+    expect(screen.getByText("Edited")).toBeTruthy();
+    expect(screen.getByText("After the 2030 Bahrain Grand Prix")).toBeTruthy();
+
+    // Dragging back to the real order keeps the race listed.
+    await swapTopTwo(user);
+    expect(tower("Drivers")).toEqual(real);
+    expect(screen.queryByText("Edited")).toBeNull();
+    expect(bahrain()).toBeTruthy();
+    await swapTopTwo(user);
+
+    await user.click(
+      screen.getByRole("button", { name: "Restore the real result" }),
+    );
+    expect(tower("Drivers")).toEqual(real);
+    expect(screen.queryByRole("button", { name: /Save & share/ })).toBeNull();
+    expect(bahrain()).toBeNull();
+    expect(screen.getByLabelText("Edit a past race")).toBeTruthy();
+  });
+
+  test("combines with simulated races and survives a refresh", async () => {
+    mockRowLayout();
+    const first = renderApp(scenarios.afterSprint);
+    await loaded();
+    await first.user.click(addNextRace()); // R2 Grand Prix
+    await pick(first.user, "R2 Emilia Romagna Grand Prix (Sprint)");
+    // The upcoming race stays open above, so close it to edit the Sprint.
+    await first.user.click(
+      screen.getAllByRole("button", { name: /Emilia Romagna/ })[0],
+    );
+    await swapTopTwo(first.user);
+
+    const expected = [
+      ["George Russell", "57"], // 33 - 8 + 7 + 25
+      ["Charles Leclerc", "44"], // 25 - 7 + 8 + 18
+      ["Andrea Kimi Antonelli", "36"],
+      ["Valtteri Bottas", "29"],
+    ];
+    expect(tower("Drivers")).toEqual(expected);
+
+    first.unmount();
+    useStore.setState(useStore.getInitialState(), true);
+    renderApp(scenarios.afterSprint);
+    await loaded();
+    expect(tower("Drivers")).toEqual(expected);
+    expect(screen.getByText("Edited")).toBeTruthy();
+  });
+
+  test("works once the season is over", async () => {
+    mockRowLayout();
+    const { user } = renderApp(scenarios.seasonComplete);
+    await loaded();
+    await pick(user, "R4 Abu Dhabi Grand Prix");
+    await swapTopTwo(user);
+
+    expect(
+      screen.getByRole("heading", { name: "Projected standings" }),
+    ).toBeTruthy();
+    expect(tower("Drivers")[1]).toEqual(["George Russell", "83"]);
+    expect(screen.getByRole("button", { name: "Save & share" })).toBeTruthy();
+  });
+
+  test("a result that fails to load can be retried", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let failing = true;
+    const { user } = renderApp(scenarios.afterRound1, {
+      api: (url) =>
+        failing && url.endsWith("/results/")
+          ? new Response("Too many requests", { status: 429 })
+          : undefined,
+    });
+    await loaded();
+    await pick(user, "R1 Bahrain Grand Prix");
+    const alert = await screen.findByRole("alert");
+
+    failing = false;
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(resultRows()).toHaveLength(4));
+  });
+});
+
 describe("season complete", () => {
   test("shows the champions and keeps the final standings", async () => {
     renderApp(scenarios.seasonComplete);

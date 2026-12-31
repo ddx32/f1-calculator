@@ -4,7 +4,7 @@ import { css, cx } from "../../../styled-system/css";
 import { addSaveImage, createSave } from "../../api/saves";
 import { getShareImageData, ShareStyle } from "../../services/shareImage";
 import { useStore } from "../../store";
-import { RaceType } from "../../types/entities";
+import { RaceEvent, RaceType } from "../../types/entities";
 import { Dialog } from "../common/Dialog";
 import { hint, input, stack } from "../common/formStyles";
 import { SharePanel } from "../common/SharePanel";
@@ -24,18 +24,16 @@ const primary = css({
   _disabled: { opacity: 0.6 },
 });
 
-function SaveForm() {
+/** lastEvent: the last race run or simulated. */
+function SaveForm({ lastEvent }: { lastEvent: RaceEvent }) {
   const driverStandings = useStore((s) => s.driverStandings);
   const constructorStandings = useStore((s) => s.constructorStandings);
   const raceSchedule = useStore((s) => s.raceSchedule);
   const upcomingRaceResultList = useStore((s) => s.upcomingRaceResultList);
-  const lastEvent = upcomingRaceResultList.at(-1)?.RaceEvent;
   const [title, setTitle] = useState(() =>
-    lastEvent
-      ? `${lastEvent.Race.season} after the ${lastEvent.Race.raceName}${
-          lastEvent.eventType === RaceType.SPRINT_RACE ? " Sprint" : ""
-        }`.slice(0, 80)
-      : "",
+    `${lastEvent.Race.season} after the ${lastEvent.Race.raceName}${
+      lastEvent.eventType === RaceType.SPRINT_RACE ? " Sprint" : ""
+    }`.slice(0, 80),
   );
   const eventSchedule = useStore((s) => s.eventSchedule);
   const [savedId, setSavedId] = useState<string>();
@@ -47,6 +45,7 @@ function SaveForm() {
         driverStandings: driverStandings?.DriverStandings ?? [],
         constructorStandings: constructorStandings?.ConstructorStandings ?? [],
         upcomingRaceResultList,
+        lastEvent,
       }),
     [
       title,
@@ -54,6 +53,7 @@ function SaveForm() {
       driverStandings,
       constructorStandings,
       upcomingRaceResultList,
+      lastEvent,
     ],
   );
 
@@ -109,7 +109,7 @@ function SaveForm() {
   );
 }
 
-export function SaveSimulation() {
+export function SaveSimulation({ lastEvent }: { lastEvent: RaceEvent }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const user = useStore((s) => s.user);
   // Each opening starts afresh, so a changed simulation can be saved again.
@@ -138,7 +138,7 @@ export function SaveSimulation() {
         onClose={() => setIsOpen(false)}
       >
         {user ? (
-          isOpen && <SaveForm />
+          isOpen && <SaveForm lastEvent={lastEvent} />
         ) : (
           <div className={cx(stack, narrow)}>
             <p>

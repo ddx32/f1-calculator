@@ -17,6 +17,7 @@ import {
 import { useState } from "react";
 
 import { css } from "../../../../styled-system/css";
+import { getPointsForPlace } from "../../../services/pointsCalculations";
 import { UpcomingRaceResult } from "../../../types/entities";
 import { ResultRow } from "./ResultRow";
 
@@ -63,7 +64,6 @@ export function RaceResultEditor({
   };
 
   const [showAll, setShowAll] = useState(false);
-  const raceType = raceResult.RaceEvent.eventType;
   const canCollapse = raceResult.results.length > COLLAPSED_ROWS;
   const visible = showAll
     ? raceResult.results
@@ -93,7 +93,7 @@ export function RaceResultEditor({
               key={result.Driver.driverId}
               result={result}
               index={index}
-              raceType={raceType}
+              points={getPointsForPlace(raceResult, index)}
             />
           ))}
           {canCollapse && (

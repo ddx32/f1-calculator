@@ -6,6 +6,7 @@ import { vi } from "vitest";
 import {
   changelogMarkdown,
   emptySeason,
+  raceResults,
   Scenario,
 } from "../../fixtures/api/season2030";
 import App from "../App";
@@ -13,7 +14,7 @@ import App from "../App";
 type ApiOverrides = {
   /** Replace the API's response, e.g. an error status or malformed body.
    * Return undefined to fall through to the scenario's data. */
-  api?: () => Response | undefined | Promise<Response | undefined>;
+  api?: (url: string) => Response | undefined | Promise<Response | undefined>;
   changelog?: () => Response | Promise<Response>;
   /** Answer /api/me, /api/auth/* and /api/saves. Signed out by default. */
   account?: (request: string, body: unknown) => Response;
@@ -45,7 +46,7 @@ export function renderApp(scenario: Scenario, overrides: ApiOverrides = {}) {
           json({ user: null })
         );
       }
-      const overridden = await overrides.api?.();
+      const overridden = await overrides.api?.(url);
       if (overridden) return overridden;
 
       const year = Number(url.match(/\/api\/(\d{4})\//)?.[1]);
@@ -61,6 +62,9 @@ export function renderApp(scenario: Scenario, overrides: ApiOverrides = {}) {
       if (url.includes("/constructorstandings/"))
         return json(season.constructors);
       if (url.includes("/races/")) return json(season.schedule);
+      if (/\/\d+\/(results|sprint)\/$/.test(url)) {
+        return json(raceResults(url.endsWith("/sprint/")));
+      }
       throw new Error(`Unexpected fetch in test: ${url}`);
     },
   );
