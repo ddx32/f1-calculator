@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { getLastEvent } from "../common/getLastEvent";
+import { getEventDate } from "../common/getEventDate";
 import { isSeasonOver } from "../common/getRemainingEvents";
 import { getStandingsAfterRounds } from "../services/standings";
 import { useStore } from "../store";
@@ -47,11 +47,18 @@ export function StandingsController() {
     );
   }
 
-  const lastRound = getLastEvent(
-    eventSchedule,
-    driverStandings.round || 0,
-    now,
-  )!;
+  const reversedSchedule = eventSchedule.toReversed();
+
+  const lastRoundIndex = reversedSchedule.findIndex((event) => {
+    const eventDate = getEventDate(event);
+    return (
+      event.Race.round <= (driverStandings?.round || 0) &&
+      eventDate !== undefined &&
+      eventDate <= now
+    );
+  });
+
+  const lastRound = reversedSchedule[lastRoundIndex];
   const lastCalculatedRound = upcomingRaceResultList.at(-1)?.RaceEvent;
   const calculatedResults = {
     drivers: getStandingsAfterRounds(

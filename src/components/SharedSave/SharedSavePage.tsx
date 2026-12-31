@@ -133,19 +133,7 @@ export function SharedSavePage({ id }: { id: string }) {
 
   return (
     <>
-      <Masthead
-        season={
-          save
-            ? {
-                driverStandings: save.snapshot.driverStandings,
-                raceSchedule: save.snapshot.raceSchedule,
-                eventSchedule: save.eventSchedule,
-                upcomingRaceResultList: save.upcomingRaceResultList,
-              }
-            : undefined
-        }
-        isLoading={save === undefined && !isError}
-      />
+      <Masthead />
       <main
         className={css({
           display: "grid",

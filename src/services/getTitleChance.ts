@@ -3,7 +3,7 @@ import { isConstructorStanding, isDriverStanding } from "../common/typeGuards";
 import { FASTEST_LAP_POINTS, POINTS_PER_POSITION } from "../constants/scoring";
 import { RaceEvent, Standing, TitleChance } from "../types/entities";
 
-export function getRemainingDriverPoints(
+function getRemainingDriverPoints(
   raceSchedule: RaceEvent[],
   lastRound: RaceEvent,
   bestPosition: number = 1,

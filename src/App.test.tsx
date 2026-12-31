@@ -294,20 +294,14 @@ describe("simulating upcoming races", () => {
       name: /Emilia Romagna Grand Prix/,
       expanded: true,
     });
-    expect(within(screen.getByRole("main")).queryByText("RUS")).toBeNull();
+    expect(screen.queryByText("RUS")).toBeNull();
 
     await user.click(raceToggle);
     expect(raceToggle.getAttribute("aria-expanded")).toBe("false");
-    expect(
-      within(screen.getByRole("main")).queryByText(
-        /Drag drivers into finishing order/,
-      ),
-    ).toBeNull();
-    expect(
-      ["RUS", "LEC", "ANT"].map((c) =>
-        within(screen.getByRole("main")).getByText(c),
-      ),
-    ).toHaveLength(3);
+    expect(screen.queryByText(/Drag drivers into finishing order/)).toBeNull();
+    expect(["RUS", "LEC", "ANT"].map((c) => screen.getByText(c))).toHaveLength(
+      3,
+    );
   });
 
   test("the add button disappears once every remaining race is simulated", async () => {
@@ -488,7 +482,7 @@ describe("what's new", () => {
   });
 });
 
-test("the header counts raced and simulated rounds", async () => {
+test("the header's season strip counts raced and simulated rounds", async () => {
   const { user } = renderApp(scenarios.afterRound1);
   await loaded();
 

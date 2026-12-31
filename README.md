@@ -123,7 +123,7 @@ src/
   common/             Date and calendar helpers
   components/
     SharedSave/       Public page of a saved simulation
-    layout/           Header with the title race, What's new dialog, how-it-works band
+    layout/           Header, season strip, What's new dialog, how-it-works band
     Standings/        Timing tower for drivers and constructors
     UpcomingRaceResults/  Simulated races and the drag-and-drop result editor
   constants/          Scoring tables, team colours and logos

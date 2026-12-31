@@ -17,9 +17,3 @@
     transform: rotate(4deg);
   }
 }
-
-@keyframes launch {
-  from {
-    width: 0;
-  }
-}

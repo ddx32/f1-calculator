@@ -1,6 +1,6 @@
 ### 2026-12-31
 
-- New header: the title fight is now a race. The top five drivers move along the track, and overtake each other, as you simulate results.
+- New logo and header.
 - Share your prediction as an image: a story with every constructor, or a square post. Swipe through nine styles to pick one.
 - Post it to Instagram, X, Threads, Bluesky, Facebook, WhatsApp or Reddit with one button each.
 - Links to saved predictions are much shorter, and show a preview card when you post them.
