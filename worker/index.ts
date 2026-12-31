@@ -1,4 +1,5 @@
-import { handleAccount, isAccountPath, reply } from "./account";
+import { handleAccount, isAccountPath } from "./account";
+import { reply } from "./http";
 import { handleSaves, isSavesPath } from "./saves";
 import { handleSharePage, isSharePath } from "./sharePage";
 

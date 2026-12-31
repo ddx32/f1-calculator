@@ -12,7 +12,10 @@ import {
 import { getLastRound } from "./common/getRemainingEvents";
 import { fetchUser, User } from "./features/account/accountApi";
 import { fetchSaves, SaveSummary } from "./features/share/savesApi";
-import { loadSimulation, storeSimulation } from "./services/snapshot";
+import {
+  loadSimulation,
+  storeSimulation,
+} from "./features/simulator/simulationStorage";
 import {
   ConstructorStandingsResponseSchema,
   DriverStandingsResponseSchema,
