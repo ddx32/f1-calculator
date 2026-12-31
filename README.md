@@ -33,7 +33,8 @@ Live at <https://f1calculator.com/>. Data comes from the [Jolpica F1 API](https:
 | --------------- | ------------------------------------------------------------------------------------------------------ |
 | UI              | [React 19](https://react.dev/), [dnd-kit](https://dndkit.com/) for drag and drop                       |
 | Styling         | [Panda CSS 2](https://panda-css.com/) (build-time CSS-in-JS with design tokens)                        |
-| State           | [Zustand 5](https://zustand.docs.pmnd.rs/)                                                             |
+| Server data     | [TanStack Query 5](https://tanstack.com/query/latest)                                                  |
+| State           | [Zustand 5](https://zustand.docs.pmnd.rs/) for the simulation                                          |
 | Data validation | [Zod 4](https://zod.dev/) schemas for every API response                                               |
 | Build           | [Vite 8](https://vite.dev/) with the React plugin, [TypeScript 7](https://www.typescriptlang.org/)     |
 | Lint and format | [oxlint](https://oxc.rs/docs/guide/usage/linter) and [Prettier](https://prettier.io/)                  |
@@ -83,22 +84,27 @@ Without a `RESEND_API_KEY`, the local Worker prints sign-in links to its termina
 
 ### Data flow
 
-1. On load, the Zustand store (`src/store.ts`) fetches the current season's driver standings, constructor standings
+1. On load, the season query (`src/api/queries.ts`) fetches the current season's driver standings, constructor standings
    and race calendar. If the season has no standings yet (the off-season), it falls back to the previous season.
 2. Each response is validated and converted by its Zod schema (`src/types/apiSchemas.ts`), which the app's types
    (`src/types/entities.ts`) are inferred from. Only fields the app reads are required. A failed request or an invalid
    response shows an error with a retry button.
 3. The calendar is expanded into events, with Sprints as separate events before their Grand Prix. If a driver has raced
    for several teams, the latest race's result is fetched too, to find their current one.
-4. Simulated races are stored as finishing orders. `src/services/standings.ts` adds their points to the real
-   standings, and `src/services/getTitleChance.ts` works out who can still win given the points left to race for.
+4. Simulated races are kept in the Zustand store (`src/store.ts`) as finishing orders. `src/services/standings.ts` adds
+   their points to the real standings, and `src/services/getTitleChance.ts` works out who can still win given the points
+   left to race for.
+
+All data from the server is loaded with TanStack Query, and changes to the account and saves invalidate its queries. As
+the API is rate limited, nothing is retried or refetched on window focus, and the season stays as loaded until a reset
+or a refresh, so that it can't change under a simulation.
 
 Real results are fetched one race at a time, when a past race is picked for editing. An edited race is kept next to the
 upcoming ones (`simulatedRaces` in the store, told apart by `kind`) with its real result (`actual`), which is subtracted
 from the standings before the new order is added.
 
 Each change to the simulation is also kept in `localStorage` for 3 days, with the standings it's based on. A refresh
-restores it without calling the API; "Reset" drops it and loads the latest season.
+restores it, through the season query, without calling the API; "Reset" drops it and loads the latest season.
 
 ### API proxy and caching
 
@@ -138,12 +144,12 @@ src/
   components/
     layout/           Header, season strip, footer, loading and error states
     ui/               Shared primitives: dialog, icons, form styles
-  api/                Race data client and response transforms
+  api/                Race data client, queries and response transforms
   common/             Date and calendar helpers
   constants/          Scoring tables, team colours and logos
   services/           Points, standings, title chance and snapshots
   changelog.md        Source of "What's new", bundled at build time
-  store.ts            Zustand store: loaded data and simulated races
+  store.ts            Zustand store: simulated races
   test/               Test setup and the renderApp helper
 ```
 

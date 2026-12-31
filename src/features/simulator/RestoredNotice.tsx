@@ -1,4 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
+
 import { css } from "../../../styled-system/css";
+import { seasonQuery } from "../../api/queries";
 import { button, hint } from "../../components/ui/formStyles";
 import { useStore } from "../../store";
 
@@ -6,6 +9,7 @@ import { useStore } from "../../store";
 export function RestoredNotice() {
   const restoredFrom = useStore((s) => s.restoredFrom);
   const reset = useStore((s) => s.reset);
+  const queryClient = useQueryClient();
   if (restoredFrom === undefined) return null;
 
   const date = new Date(restoredFrom).toLocaleString("en-GB", {
@@ -14,6 +18,11 @@ export function RestoredNotice() {
     hour: "2-digit",
     minute: "2-digit",
   });
+
+  const loadLatest = () => {
+    reset();
+    queryClient.resetQueries(seasonQuery);
+  };
 
   return (
     <section
@@ -42,7 +51,7 @@ export function RestoredNotice() {
           it. Reset to clear it and load the latest ones.
         </p>
       </div>
-      <button type="button" className={button()} onClick={reset}>
+      <button type="button" className={button()} onClick={loadLatest}>
         Reset
       </button>
     </section>

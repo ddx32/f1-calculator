@@ -26,14 +26,7 @@ export async function fetchApi<T>(
   if (!response.ok) {
     throw new Error(`${response.status} ${response.statusText}: ${endpoint}`);
   }
-  const data = await response.json();
-
-  try {
-    return schema.parse(data);
-  } catch (error) {
-    console.error(error);
-    throw error;
-  }
+  return schema.parse(await response.json());
 }
 
 /** The real result, in finishing order. Throws if it isn't published. */

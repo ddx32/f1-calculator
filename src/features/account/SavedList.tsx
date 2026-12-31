@@ -1,14 +1,14 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { css, cx } from "../../../styled-system/css";
+import { savesQuery } from "../../api/queries";
 import { formatUnixDate } from "../../common/formatDate";
 import { Mark } from "../../components/layout/Logo";
 import { CopyButton } from "../../components/ui/CopyButton";
 import { hint } from "../../components/ui/formStyles";
 import { Icon } from "../../components/ui/Icon";
-import { useAction } from "../../components/ui/useAction";
 import { MAX_SAVES_PER_USER } from "../../constants/saves";
-import { useStore } from "../../store";
 import { deleteSave, SaveSummary } from "../share/savesApi";
 
 /** Half of the bar along the bottom of a card. */
@@ -36,10 +36,13 @@ const action = css({
 
 /** Beside the picture on phones, below it on larger screens. */
 function SaveCard({ save }: { save: SaveSummary }) {
-  const fetchSaves = useStore((s) => s.fetchSaves);
+  const queryClient = useQueryClient();
   const [hasImage, setHasImage] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
-  const { run, isPending, errorMessage } = useAction();
+  const remove = useMutation({
+    mutationFn: () => deleteSave(save.id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["saves"] }),
+  });
   const path = `/s/${save.id}`;
 
   return (
@@ -110,9 +113,9 @@ function SaveCard({ save }: { save: SaveSummary }) {
         <p className={cx(hint, css({ padding: "0 0.75rem 0.75rem" }))}>
           {formatUnixDate(save.createdAt)}
         </p>
-        {errorMessage && (
+        {remove.error && (
           <div className={css({ padding: "0 0.75rem 0.75rem" })}>
-            {errorMessage}
+            <p role="alert">{remove.error.message}</p>
           </div>
         )}
         <div
@@ -144,17 +147,13 @@ function SaveCard({ save }: { save: SaveSummary }) {
             type="button"
             className={action}
             data-danger={isDeleting ? "confirm" : "ask"}
-            disabled={isPending}
+            disabled={remove.isPending}
             aria-label={
               isDeleting
                 ? `Permanently delete ${save.title}`
                 : `Delete ${save.title}`
             }
-            onClick={() =>
-              isDeleting
-                ? run(() => deleteSave(save.id), fetchSaves)
-                : setIsDeleting(true)
-            }
+            onClick={() => (isDeleting ? remove.mutate() : setIsDeleting(true))}
           >
             {isDeleting ? (
               "Delete forever"
@@ -171,8 +170,10 @@ function SaveCard({ save }: { save: SaveSummary }) {
   );
 }
 
-export function SavedList() {
-  const saves = useStore((s) => s.saves);
+export function SavedList({ email }: { email: string }) {
+  const { data, isError } = useQuery(savesQuery(email));
+  // After a failed refetch, the list from before could show deleted saves.
+  const saves = isError ? undefined : data;
 
   return (
     <section aria-labelledby="saves-title">
@@ -221,7 +222,7 @@ export function SavedList() {
             textAlign: "center",
           })}
         >
-          {saves === null
+          {isError
             ? "Your saves didn't load. Close this and open it again to retry."
             : saves
               ? "Nothing saved yet. Simulate a race, then choose Save & share."

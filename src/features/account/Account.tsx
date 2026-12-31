@@ -1,10 +1,11 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, useEffect, useRef, useState } from "react";
 
+import { userQuery } from "../../api/queries";
 import { MastheadButton } from "../../components/layout/MastheadButton";
 import { Dialog } from "../../components/ui/Dialog";
 import { link, primaryButton, stack } from "../../components/ui/formStyles";
 import { LazyContent } from "../../components/ui/LazyContent";
-import { useAction } from "../../components/ui/useAction";
 import { useStore } from "../../store";
 import { verifySignInLink } from "./accountApi";
 import { SignInForm } from "./SignInForm";
@@ -25,27 +26,24 @@ function ConfirmSignIn({
   onSignedIn: () => void;
   onCancel: () => void;
 }) {
-  const fetchUser = useStore((s) => s.fetchUser);
-  const { run, isPending, errorMessage } = useAction();
-
-  const confirm = () =>
-    run(
-      () => verifySignInLink(token),
-      async () => {
-        await fetchUser();
-        onSignedIn();
-      },
-    );
+  const queryClient = useQueryClient();
+  const confirm = useMutation({
+    mutationFn: () => verifySignInLink(token),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries(userQuery);
+      onSignedIn();
+    },
+  });
 
   return (
     <div className={stack()}>
       <p>You opened a sign-in link. Continue to sign in on this device.</p>
-      {errorMessage}
+      {confirm.error && <p role="alert">{confirm.error.message}</p>}
       <button
         type="button"
         className={primaryButton}
-        disabled={isPending}
-        onClick={confirm}
+        disabled={confirm.isPending}
+        onClick={() => confirm.mutate()}
       >
         Continue
       </button>
@@ -58,19 +56,16 @@ function ConfirmSignIn({
 
 export function Account() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const user = useStore((s) => s.user);
-  const fetchUser = useStore((s) => s.fetchUser);
+  const { data: user } = useQuery(userQuery);
   const [token, setToken] = useState(
     () => /^#signin=([0-9a-f]{64})$/.exec(window.location.hash)?.[1],
   );
 
   const [usedLink, setUsedLink] = useState(false);
   const hasSimulation = useStore((s) => s.simulatedRaces.length > 0);
-  const fetchSaves = useStore((s) => s.fetchSaves);
-
-  useEffect(() => {
-    fetchUser();
-  }, [fetchUser]);
+  // Each opening mounts the account afresh, which loads the latest saves. A
+  // sign-in link opens it straight away.
+  const [isOpen, setIsOpen] = useState(token !== undefined);
 
   // Signing in to save a simulation ends in a new tab, which loads it from this
   // browser: show it.
@@ -86,7 +81,7 @@ export function Account() {
   }, [token]);
 
   const open = () => {
-    if (user) fetchSaves();
+    setIsOpen(true);
     dialog.current?.showModal();
   };
 
@@ -104,6 +99,7 @@ export function Account() {
         ref={dialog}
         title={user && !token ? "Your account" : "Sign in"}
         isFullScreen={Boolean(user && !token)}
+        onClose={() => setIsOpen(false)}
       >
         {token ? (
           <ConfirmSignIn
@@ -111,14 +107,15 @@ export function Account() {
             onSignedIn={() => {
               setToken(undefined);
               setUsedLink(true);
-              fetchSaves();
             }}
             onCancel={() => setToken(undefined)}
           />
         ) : user ? (
-          <LazyContent>
-            <AccountScreen key={user.email} user={user} />
-          </LazyContent>
+          isOpen && (
+            <LazyContent>
+              <AccountScreen key={user.email} user={user} />
+            </LazyContent>
+          )
         ) : (
           <SignInForm />
         )}

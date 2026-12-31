@@ -1,4 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
+
 import { css, cx } from "../../../styled-system/css";
+import { seasonQuery } from "../../api/queries";
 import { useStore } from "../../store";
 
 const segment = css({
@@ -10,16 +13,17 @@ const segment = css({
 
 /** One segment per round: raced, simulated by the user, or still to come. */
 export function SeasonStrip() {
-  const raceSchedule = useStore((s) => s.raceSchedule);
-  const standingsRound = useStore((s) => s.driverStandings?.round);
+  // The calculator loads it. The page of a saved simulation does without.
+  const { data: season } = useQuery({ ...seasonQuery, enabled: false });
   const lastSimulated = useStore(
     (s) => s.simulatedRaces.at(-1)?.RaceEvent.Race.round,
   );
 
+  const raceSchedule = season?.raceSchedule;
   const races = raceSchedule?.Races ?? [];
   if (!raceSchedule || races.length === 0) return null;
 
-  const raced = Number(standingsRound ?? 0);
+  const raced = Number(season?.driverStandings?.round ?? 0);
   const simulatedTo = Math.max(raced, Number(lastSimulated ?? 0));
   const simulated = simulatedTo - raced;
   const summary = `Round ${raced} of ${races.length}${

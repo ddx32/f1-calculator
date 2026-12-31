@@ -1,7 +1,8 @@
-import { SubmitEvent, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { SetStateAction, SubmitEvent, useState } from "react";
 
 import { css } from "../../../styled-system/css";
-import { fetchRaceEntries } from "../../api/api";
+import { raceEntriesQuery } from "../../api/queries";
 import { transformRaceResults } from "../../api/transforms";
 import { getEventName } from "../../common/getEventName";
 import { Chevron } from "../../components/ui/Chevron";
@@ -31,22 +32,84 @@ const inCalendarOrder = (
   Number(b.eventType === RaceType.SPRINT_RACE) -
     Number(a.eventType === RaceType.SPRINT_RACE);
 
+/** Loads its real result, unless `changed` has it already. */
+function PastRace({
+  event,
+  driverStandings,
+  changed,
+  ...props
+}: {
+  event: RaceEvent;
+  driverStandings: DriverStanding[];
+  changed: SimulatedRace | undefined;
+  setRaceResult: (result: SimulatedRace) => void;
+  expanded: boolean;
+  toggleExpanded: () => void;
+  onRemove: () => void;
+}) {
+  // Only once it's picked: the API limits how many requests it takes.
+  const { data, isError, refetch } = useQuery({
+    ...raceEntriesQuery(event),
+    select: (entries) => transformRaceResults(entries, event, driverStandings),
+    enabled: !changed,
+  });
+  const raceResult = changed ?? data;
+
+  return (
+    <SimulatedRaceCard
+      raceResult={
+        raceResult ?? {
+          kind: "edited",
+          RaceEvent: event,
+          results: [],
+          actual: [],
+        }
+      }
+      {...props}
+    >
+      {!raceResult && (
+        <div className={css({ padding: "0 0.75rem 0.75rem" })}>
+          {isError ? (
+            <div role="alert">
+              <p className={css({ marginBottom: "0.5rem" })}>
+                Couldn&apos;t load this result.
+              </p>
+              <button
+                type="button"
+                className={button()}
+                onClick={() => refetch()}
+              >
+                Try again
+              </button>
+            </div>
+          ) : (
+            <p role="status" className={hint}>
+              Loading the result…
+            </p>
+          )}
+        </div>
+      )}
+    </SimulatedRaceCard>
+  );
+}
+
 /** Lets the user change the results of races already run, picked one by one. */
 export function PastRaces({
   events,
   driverStandings,
+  setSimulatedRaces,
 }: {
   events: RaceEvent[];
   driverStandings: DriverStanding[];
+  setSimulatedRaces: (update: SetStateAction<SimulatedRace[]>) => void;
 }) {
   const simulatedRaces = useStore((s) => s.simulatedRaces);
-  const setSimulatedRaces = useStore((s) => s.setSimulatedRaces);
   const edited = simulatedRaces.filter(({ kind }) => kind === "edited");
 
   const [expandedId, setExpandedId] = useState<string>();
-  /** Real results of the races picked here; undefined: loading; null: failed. */
+  /** The races picked here, with their last order if it was changed. */
   const [picked, setPicked] = useState<
-    Record<string, SimulatedRace | null | undefined>
+    Record<string, SimulatedRace | undefined>
   >({});
 
   const isListed = ({ id }: RaceEvent) =>
@@ -74,29 +137,13 @@ export function PastRaces({
     );
   };
 
-  // One race at a time: the API limits how many requests it takes.
-  const load = async (event: RaceEvent) => {
-    setPicked((all) => ({ ...all, [event.id]: undefined }));
-    let result: SimulatedRace | null = null;
-    try {
-      const entries = await fetchRaceEntries(event);
-      result = transformRaceResults(entries, event, driverStandings);
-    } catch (error) {
-      console.error(error);
-    }
-    // It may have been removed in the meantime.
-    setPicked((all) =>
-      event.id in all ? { ...all, [event.id]: result } : all,
-    );
-  };
-
   const pick = (submitted: SubmitEvent<HTMLFormElement>) => {
     submitted.preventDefault();
     const id = new FormData(submitted.currentTarget).get("race");
     const event = unlisted.find((event) => event.id === id);
     if (!event) return;
     setExpandedId(event.id);
-    load(event);
+    setPicked((all) => ({ ...all, [event.id]: undefined }));
   };
 
   return (
@@ -105,55 +152,23 @@ export function PastRaces({
         Past races
       </SectionHeader>
 
-      {events.filter(isListed).map((event) => {
-        const raceResult =
-          edited.find(({ RaceEvent }) => RaceEvent.id === event.id) ??
-          picked[event.id];
-        const isExpanded = expandedId === event.id;
-
-        return (
-          <SimulatedRaceCard
-            key={event.id}
-            raceResult={
-              raceResult ?? {
-                kind: "edited",
-                RaceEvent: event,
-                results: [],
-                actual: [],
-              }
-            }
-            setRaceResult={setRaceResult}
-            expanded={isExpanded}
-            toggleExpanded={() =>
-              setExpandedId(isExpanded ? undefined : event.id)
-            }
-            onRemove={() => remove(event)}
-          >
-            {!raceResult && (
-              <div className={css({ padding: "0 0.75rem 0.75rem" })}>
-                {picked[event.id] === null ? (
-                  <div role="alert">
-                    <p className={css({ marginBottom: "0.5rem" })}>
-                      Couldn&apos;t load this result.
-                    </p>
-                    <button
-                      type="button"
-                      className={button()}
-                      onClick={() => load(event)}
-                    >
-                      Try again
-                    </button>
-                  </div>
-                ) : (
-                  <p role="status" className={hint}>
-                    Loading the result…
-                  </p>
-                )}
-              </div>
-            )}
-          </SimulatedRaceCard>
-        );
-      })}
+      {events.filter(isListed).map((event) => (
+        <PastRace
+          key={event.id}
+          event={event}
+          driverStandings={driverStandings}
+          changed={
+            edited.find(({ RaceEvent }) => RaceEvent.id === event.id) ??
+            picked[event.id]
+          }
+          setRaceResult={setRaceResult}
+          expanded={expandedId === event.id}
+          toggleExpanded={() =>
+            setExpandedId(expandedId === event.id ? undefined : event.id)
+          }
+          onRemove={() => remove(event)}
+        />
+      ))}
 
       {unlisted.length > 0 && (
         <form

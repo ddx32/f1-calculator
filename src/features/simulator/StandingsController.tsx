@@ -1,3 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
+import { SetStateAction } from "react";
+
+import { seasonQuery } from "../../api/queries";
 import {
   getLastRound,
   getLastSimulatedEvent,
@@ -8,6 +12,7 @@ import { LoadingLayout } from "../../components/layout/LoadingLayout";
 import { NoSeasonData } from "../../components/layout/NoSeasonData";
 import { getStandingsAfterRounds } from "../../services/standings";
 import { useStore } from "../../store";
+import { SimulatedRace } from "../../types/entities";
 import { SaveSimulation } from "../share/SaveSimulation";
 import { Standings } from "../standings/Standings";
 import { PastRaces } from "./PastRaces";
@@ -17,26 +22,22 @@ import { UpcomingRaceResultList } from "./UpcomingRaceResultList";
 const NO_DATA = "There is no data available or the season has not started yet!";
 
 export function StandingsController() {
-  const raceSchedule = useStore((s) => s.raceSchedule);
-  const eventSchedule = useStore((s) => s.eventSchedule);
-  const driverStandings = useStore((s) => s.driverStandings);
-  const constructorStandings = useStore((s) => s.constructorStandings);
-  const isLoading = useStore((s) => s.isLoading);
-  const isError = useStore((s) => s.isError);
-  const fetchAll = useStore((s) => s.fetchAll);
-
+  const { data: season, isPending, isError, refetch } = useQuery(seasonQuery);
   const simulatedRaces = useStore((s) => s.simulatedRaces);
-  const setSimulatedRaces = useStore((s) => s.setSimulatedRaces);
-  const hasRequiredData =
-    raceSchedule && driverStandings && constructorStandings;
+  const storeSimulatedRaces = useStore((s) => s.setSimulatedRaces);
 
-  if (isLoading) {
+  if (isPending) {
     return <LoadingLayout />;
   }
 
   if (isError) {
-    return <LoadError onRetry={fetchAll} />;
+    return <LoadError onRetry={() => refetch()} />;
   }
+
+  const { raceSchedule, eventSchedule, driverStandings, constructorStandings } =
+    season;
+  const hasRequiredData =
+    raceSchedule && driverStandings && constructorStandings;
 
   if (!hasRequiredData) {
     return <NoSeasonData>{NO_DATA}</NoSeasonData>;
@@ -46,6 +47,13 @@ export function StandingsController() {
   if (!lastRound) {
     return <NoSeasonData>{NO_DATA}</NoSeasonData>;
   }
+
+  const setSimulatedRaces = (update: SetStateAction<SimulatedRace[]>) =>
+    storeSimulatedRaces(update, {
+      driverStandings,
+      constructorStandings,
+      raceSchedule,
+    });
 
   const upcoming = simulatedRaces.filter((race) => race.kind === "upcoming");
   const lastEvent = getLastSimulatedEvent(simulatedRaces) ?? lastRound;
@@ -88,12 +96,14 @@ export function StandingsController() {
             driverStandings={driverStandings}
             constructorStandings={constructorStandings}
             raceSchedule={raceSchedule}
+            eventSchedule={eventSchedule}
             lastEvent={lastEvent}
           />
         )}
         <PastRaces
           events={eventSchedule.slice(0, eventSchedule.indexOf(lastRound) + 1)}
           driverStandings={driverStandings.DriverStandings}
+          setSimulatedRaces={setSimulatedRaces}
         />
       </div>
 

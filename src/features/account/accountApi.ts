@@ -15,15 +15,14 @@ export async function fetchUser(): Promise<User | null> {
   return UserResponseSchema.parse(await response.json()).user;
 }
 
-type Result<T> = { data: T; error?: undefined } | { error: string };
-
-/** Never throws: a failure comes back as a message to show. */
+/** Throws an error with a message to show. */
 export async function send<T = unknown>(
   method: string,
   path: string,
   body?: unknown,
   schema?: z.ZodType<T>,
-): Promise<Result<T>> {
+): Promise<T> {
+  let message = "Something went wrong. Try again.";
   try {
     const response = await fetch(path, {
       method,
@@ -31,11 +30,12 @@ export async function send<T = unknown>(
       body: JSON.stringify(body),
     });
     const json = await response.json();
-    if (!response.ok) return ErrorResponseSchema.parse(json);
-    return { data: schema ? schema.parse(json) : json };
+    if (response.ok) return schema ? schema.parse(json) : json;
+    message = ErrorResponseSchema.parse(json).error;
   } catch {
-    return { error: "Something went wrong. Try again." };
+    // Offline, or not an answer from the Worker: keep the general message.
   }
+  throw new Error(message);
 }
 
 export const requestSignInLink = (email: string) =>

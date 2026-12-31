@@ -1,10 +1,10 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { SubmitEvent, useState } from "react";
 
 import { css } from "../../../styled-system/css";
+import { userQuery } from "../../api/queries";
 import { Mark } from "../../components/layout/Logo";
 import { button } from "../../components/ui/formStyles";
-import { useAction } from "../../components/ui/useAction";
-import { useStore } from "../../store";
 import { deleteAccount, setUsername, signOut, User } from "./accountApi";
 import { SavedList } from "./SavedList";
 
@@ -17,15 +17,23 @@ const licenceButton = css({
   _disabled: { opacity: 0.35, pointerEvents: "none" },
 });
 
+/** Runs a request that changes the user, one at a time. */
+function useUserUpdate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: () => Promise<unknown>) => request(),
+    onSuccess: () => queryClient.invalidateQueries(userQuery),
+  });
+}
+
 /** The profile, as the licence a racing driver carries. */
 function Licence({ user }: { user: User }) {
-  const fetchUser = useStore((s) => s.fetchUser);
   const [username, setUsernameInput] = useState(user.username ?? "");
-  const { run, isPending, errorMessage } = useAction();
+  const update = useUserUpdate();
 
   const save = (event: SubmitEvent) => {
     event.preventDefault();
-    run(() => setUsername(username || null), fetchUser);
+    update.mutate(() => setUsername(username || null));
   };
 
   return (
@@ -127,7 +135,7 @@ function Licence({ user }: { user: User }) {
             3 to 20 letters, digits or underscores. Usernames are public; your
             email never is.
           </p>
-          {errorMessage}
+          {update.error && <p role="alert">{update.error.message}</p>}
           <div
             className={css({
               display: "flex",
@@ -139,15 +147,15 @@ function Licence({ user }: { user: User }) {
             <button
               type="submit"
               className={licenceButton}
-              disabled={isPending || username === (user.username ?? "")}
+              disabled={update.isPending || username === (user.username ?? "")}
             >
               Save username
             </button>
             <button
               type="button"
               className={licenceButton}
-              disabled={isPending}
-              onClick={() => run(signOut, fetchUser)}
+              disabled={update.isPending}
+              onClick={() => update.mutate(signOut)}
             >
               Sign out
             </button>
@@ -160,9 +168,8 @@ function Licence({ user }: { user: User }) {
 
 /** Fenced off by a kerb, as what's behind it can't be undone. */
 function DeleteAccount() {
-  const fetchUser = useStore((s) => s.fetchUser);
   const [isDeleting, setIsDeleting] = useState(false);
-  const { run, isPending, errorMessage } = useAction();
+  const update = useUserUpdate();
 
   return (
     <section
@@ -189,7 +196,7 @@ function DeleteAccount() {
         Deletes your account and saved simulations straight away. Their links
         stop working, and this can&apos;t be undone.
       </p>
-      {errorMessage}
+      {update.error && <p role="alert">{update.error.message}</p>}
       <div
         className={css({ display: "flex", flexWrap: "wrap", gap: "0.5rem" })}
       >
@@ -198,8 +205,8 @@ function DeleteAccount() {
             <button
               type="button"
               className={button({ danger: true })}
-              disabled={isPending}
-              onClick={() => run(deleteAccount, fetchUser)}
+              disabled={update.isPending}
+              onClick={() => update.mutate(deleteAccount)}
             >
               Permanently delete my account and saves
             </button>
@@ -244,7 +251,7 @@ export function AccountScreen({ user }: { user: User }) {
       })}
     >
       <Licence user={user} />
-      <SavedList />
+      <SavedList email={user.email} />
       <DeleteAccount />
     </div>
   );

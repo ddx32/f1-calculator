@@ -42,8 +42,7 @@ export async function addSaveImage(
     const { drawShareImage } = await import("./shareImage");
     const canvas = await drawShareImage("square", style, data);
     const image = canvas.toDataURL("image/png").split(",")[1];
-    const { error } = await send("PUT", `/api/saves/${id}/image`, { image });
-    if (error) throw new Error(error);
+    await send("PUT", `/api/saves/${id}/image`, { image });
   } catch (error) {
     console.error("Preview image not saved", error);
   }
