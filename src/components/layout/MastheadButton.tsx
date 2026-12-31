@@ -20,7 +20,7 @@ export function MastheadButton({ onClick, icon, children }: Props) {
         alignItems: "center",
         gap: "0.5rem",
         height: "2.75rem",
-        padding: "0 1rem",
+        padding: { base: "0 0.8rem", md: "0 1rem" },
         backgroundColor: "transparent",
         border: "none",
         fontWeight: "bold",
@@ -51,12 +51,8 @@ export function MastheadButton({ onClick, icon, children }: Props) {
         <path d={icon} />
       </svg>
       <span
-        className={css({
-          maxWidth: "9rem",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-        })}
+        // Phones only have room for the icons.
+        className={css({ srOnly: { base: true, md: false } })}
       >
         {children}
       </span>

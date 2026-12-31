@@ -51,7 +51,7 @@ export function Logo() {
         alignItems: "center",
         gap: "0.28em",
         // Everything below scales with it.
-        fontSize: { base: "min(3.4rem, 15vw)", md: "4.5rem" },
+        fontSize: { base: "min(2.4rem, 10.6vw)", md: "3.2rem" },
         height: "1.12em",
         fontWeight: "bold",
         lineHeight: 1,
