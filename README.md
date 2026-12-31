@@ -37,9 +37,9 @@ Live at <https://f1calculator.com/>. Data comes from the [Jolpica F1 API](https:
 | Data validation | [Zod 4](https://zod.dev/) schemas for every API response                                               |
 | Build           | [Vite 8](https://vite.dev/) with the React plugin, [TypeScript 7](https://www.typescriptlang.org/)     |
 | Lint and format | [oxlint](https://oxc.rs/docs/guide/usage/linter) and [Prettier](https://prettier.io/)                  |
-| Tests           | [Vitest 5](https://vitest.dev/), [Testing Library](https://testing-library.com/), jsdom, V8 coverage   |
+| Tests           | [Vitest 5](https://vitest.dev/), [Testing Library](https://testing-library.com/), jsdom, V8 coverage, [Playwright](https://playwright.dev/) |
 | Hosting         | [Cloudflare Workers](https://workers.cloudflare.com/): static assets plus a caching API proxy          |
-| CI              | GitHub Actions: lint, type check, build and tests on every pull request                                    |
+| CI              | GitHub Actions: lint, type check, build, unit and browser tests on every pull request                                 |
 
 ## Getting started
 
@@ -66,16 +66,18 @@ Without a `RESEND_API_KEY`, the local Worker prints sign-in links to its termina
 
 ### Scripts
 
-| Command         | What it does                                                              |
-| --------------- | ------------------------------------------------------------------------- |
-| `pnpm start`    | Start the Vite dev server                                                 |
-| `pnpm build`    | Type check and build to `build/`                                          |
-| `pnpm preview`  | Serve the production build locally                                        |
-| `pnpm test`     | Run Vitest in watch mode (`pnpm test --run` for a single run)             |
-| `pnpm coverage` | Run the tests with a coverage report                                      |
-| `pnpm lint`     | oxlint and a Prettier check (`pnpm lint:fix` to fix)                      |
-| `pnpm deploy`   | Build and deploy the Worker with Wrangler                                 |
-| `pnpm tsc`      | Generate Cloudflare Worker types, then type check the app and the tooling |
+| Command                   | What it does                                                              |
+| ------------------------- | ------------------------------------------------------------------------- |
+| `pnpm start`              | Start the Vite dev server                                                 |
+| `pnpm build`              | Type check and build to `build/`                                          |
+| `pnpm preview`            | Serve the production build locally                                        |
+| `pnpm test`               | Run Vitest in watch mode (`pnpm test --run` for a single run)             |
+| `pnpm test:e2e`           | Run the Playwright smoke test in Chromium                                 |
+| `pnpm coverage`           | Run the tests with a coverage report                                      |
+| `pnpm lint`               | oxlint and a Prettier check (`pnpm lint:fix` to fix)                      |
+| `pnpm run deploy`         | Build, apply pending migrations to the production database and deploy     |
+| `pnpm run deploy:preview` | The same for a branch preview and the previews' database                  |
+| `pnpm tsc`                | Generate Cloudflare Worker types, then type check the app and the tooling |
 
 ## How it works
 
@@ -122,6 +124,7 @@ formats and nine styles; the square one in the chosen style is uploaded with the
 ```
 worker/               Cloudflare Worker: the API proxy, accounts and saves
 migrations/           D1 database schema
+e2e/                  Playwright smoke test
 fixtures/api/         Fake API responses for the tests (a 4-round 2030 season)
 public/               Static files: privacy page, images
 src/
@@ -147,16 +150,30 @@ race, after round 1, between a Sprint and its Grand Prix, title decided, season 
 The tests fake only the clock and `fetch`, so everything from validation to rendering runs for real.
 The tests in `worker/` call the Worker directly, with a real in-memory D1 database.
 
+`e2e/smoke.e2e.ts` is one Playwright test for what jsdom can't do: dragging with a real layout and modal dialogs. It
+starts its own dev server, uses the same fixtures and never reaches the network. Before the first run, install the browser
+with `pnpm exec playwright install chromium`.
+
 ## Deployment
 
 Cloudflare Workers Builds deploys the `main` branch: it runs `pnpm build`, then `wrangler deploy`. `wrangler.toml` serves
 `build/` as static assets and runs the Worker only for `/api/*` and `/s/*`. Other branches are deployed with `wrangler
 preview` and get a preview URL.
 
-Wrangler doesn't apply database migrations on deploy. Run `pnpm wrangler d1 migrations apply DB --remote` before merging
-a change that adds one. Sending email needs a `RESEND_API_KEY` secret (`pnpm wrangler secret put RESEND_API_KEY`) and
-f1calculator.com verified in Resend.
+`wrangler deploy` doesn't apply database migrations, so the `deploy` and `deploy:preview` scripts apply pending ones
+first. If one fails, nothing is deployed. The previous version of the Worker keeps running while they're applied, so a
+migration must also work with the old code. Workers Builds runs the scripts once these are set in the Cloudflare dashboard,
+under the Worker's **Settings > Build**:
 
-Branch previews have their own database, `race-calculator-preview`. Apply migrations to it with
-`pnpm wrangler d1 migrations apply DB --remote --preview`. They can't send sign-in emails, because the Resend key is only
-set for production.
+- **Deploy command:** `pnpm run deploy`
+- **Preview command** (other branches): `pnpm run deploy:preview`
+- **API token:** one with the **Account > D1 > Edit** permission. The token Cloudflare creates for Workers Builds doesn't
+  have it; add it under My Profile > API Tokens.
+
+Until then, apply migrations by hand before merging a change that adds one: `pnpm wrangler d1 migrations apply DB --remote`.
+
+Branch previews share one database of their own, `race-calculator-preview`, which `--remote --preview` selects. They can't
+send sign-in emails, because the Resend key is only set for production.
+
+Sending email needs a `RESEND_API_KEY` secret (`pnpm wrangler secret put RESEND_API_KEY`) and f1calculator.com verified in
+Resend.
