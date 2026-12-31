@@ -1,5 +1,5 @@
-import { screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
   offSeason,
@@ -642,16 +642,30 @@ describe("saving and sharing", () => {
     };
   }
 
+  // jsdom can't draw; the drawing itself is checked in a browser.
+  beforeEach(() => {
+    const context = new Proxy({} as Record<string, unknown>, {
+      get: (target, key) => target[String(key)] ?? (() => ({ width: 0 })),
+    });
+    const canvas = HTMLCanvasElement.prototype;
+    vi.spyOn(canvas, "getContext").mockReturnValue(context as never);
+    vi.spyOn(canvas, "toDataURL").mockReturnValue("data:image/png;base64,UE5H");
+    vi.spyOn(canvas, "toBlob").mockImplementation((done) => done(new Blob()));
+    URL.createObjectURL = () => "blob:image";
+    URL.revokeObjectURL = () => {};
+  });
+
   const openSave = () => screen.getByRole("button", { name: "Save & share" });
 
   afterEach(() => {
     window.history.replaceState(null, "", "/");
-    localStorage.clear();
   });
 
   test("a saved simulation looks the same on its public page", async () => {
     const account = fakeSaves();
-    const { user, unmount } = renderApp(scenarios.afterRound1, { account });
+    const { user, unmount, fetchMock } = renderApp(scenarios.afterRound1, {
+      account,
+    });
     await loaded();
     expect(screen.queryByRole("button", { name: "Save & share" })).toBeNull();
 
@@ -665,9 +679,43 @@ describe("saving and sharing", () => {
     expect(title.value).toMatch(/^2030 after the .* Grand Prix$/);
     await user.clear(title);
     await user.type(title, "My prediction");
+
+    // The download follows the chosen style and format.
+    expect(
+      await screen.findByRole("img", {
+        name: "Timing tower story image: My prediction",
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText("Public link")).toBeNull();
+    const download = () =>
+      screen.getByRole("link", { name: /^Download/ }).getAttribute("download");
+    expect(download()).toBe("f1-prediction-story-tower.png");
+    await user.click(screen.getByRole("button", { name: "Next style" }));
+    await user.click(screen.getByRole("button", { name: "Square" }));
+    await waitFor(() =>
+      expect(download()).toBe("f1-prediction-square-livery.png"),
+    );
+
     await user.click(screen.getByRole("button", { name: /get a link/ }));
+    // The sharing options appear on the same screen, which keeps its choices.
     const link = await screen.findByLabelText<HTMLInputElement>("Public link");
     expect(new URL(link.value).pathname).toBe(`/s/${ID}`);
+    const upload = fetchMock.mock.calls.find(
+      ([, init]) => init?.method === "PUT",
+    )!;
+    expect(upload[0]).toBe(`/api/saves/${ID}/image`);
+    expect(JSON.parse(String(upload[1]!.body))).toEqual({ image: "UE5H" });
+    expect(download()).toBe("f1-prediction-square-livery.png");
+    expect(screen.queryByLabelText("Title")).toBeNull();
+
+    const post = new URL(
+      screen.getByRole<HTMLAnchorElement>("link", { name: "X" }).href,
+    );
+    expect(post.searchParams.get("text")).toBe("My prediction");
+    expect(post.searchParams.get("url")).toBe(link.value);
+    // No share sheet here, so the image is downloaded for Instagram.
+    await user.click(screen.getByRole("button", { name: "Instagram" }));
+    expect(screen.getByText(/^Image downloaded/)).toBeTruthy();
     unmount();
 
     window.history.replaceState(null, "", `/s/${ID}`);
@@ -715,7 +763,6 @@ describe("saving and sharing", () => {
       await screen.findByRole("button", { name: "Save & share" }),
     );
     expect(await screen.findByLabelText("Title")).toBeTruthy();
-    expect(localStorage.length).toBe(0);
   });
 
   test("explains a link to a deleted simulation", async () => {
@@ -739,5 +786,74 @@ describe("saving and sharing", () => {
       screen.getByRole("button", { name: "Permanently delete Old one" }),
     );
     expect(await screen.findByText(/Nothing saved yet/)).toBeTruthy();
+  });
+});
+
+describe("refresh protection", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const reload = (unmount: () => void) => {
+    unmount();
+    useStore.setState(useStore.getInitialState(), true);
+  };
+  const notice = () =>
+    screen.queryByRole("region", { name: "Restored simulation" });
+
+  test("a refresh keeps the simulation until it's reset", async () => {
+    const first = renderApp(scenarios.afterRound1);
+    await loaded();
+    const actual = tower("Drivers");
+    await first.user.click(addNextRace());
+    await first.user.click(addNextRace());
+    const projected = tower("Drivers");
+    expect(projected).not.toEqual(actual);
+    expect(notice()).toBeNull();
+    reload(first.unmount);
+
+    const { user, fetchMock } = renderApp(scenarios.afterRound1);
+    await loaded();
+    const seasonRequests = () =>
+      fetchMock.mock.calls.filter(([url]) => /\/api\/\d/.test(String(url)));
+    expect(tower("Drivers")).toEqual(projected);
+    expect(seasonRequests()).toHaveLength(0);
+
+    await user.click(within(notice()!).getByRole("button", { name: "Reset" }));
+    await loaded();
+    expect(tower("Drivers")).toEqual(actual);
+    expect(seasonRequests()).not.toHaveLength(0);
+    expect(notice()).toBeNull();
+    expect(localStorage.length).toBe(0);
+  });
+
+  test("removing every race leaves nothing to restore", async () => {
+    const { user } = renderApp(scenarios.afterRound1);
+    await loaded();
+    await user.click(addNextRace());
+    expect(localStorage.length).toBe(1);
+    await user.click(screen.getByRole("button", { name: /Remove last race/ }));
+    expect(localStorage.length).toBe(0);
+  });
+
+  test.each([
+    [
+      "is over 3 days old",
+      (stored: string) => {
+        const data = JSON.parse(stored);
+        return JSON.stringify({ ...data, savedAt: data.savedAt - 3 * DAY - 1 });
+      },
+    ],
+    ["is damaged", () => "{"],
+  ])("loads the latest data when the copy %s", async (_, change) => {
+    const first = renderApp(scenarios.afterRound1);
+    await loaded();
+    const actual = tower("Drivers");
+    await first.user.click(addNextRace());
+    reload(first.unmount);
+    const [key] = Object.keys(localStorage);
+    localStorage.setItem(key, change(localStorage.getItem(key)!));
+
+    renderApp(scenarios.afterRound1);
+    await loaded();
+    expect(tower("Drivers")).toEqual(actual);
+    expect(notice()).toBeNull();
   });
 });

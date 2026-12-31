@@ -20,7 +20,7 @@ Live at <https://f1calculator.com/>. Data comes from the [Jolpica F1 API](https:
   marks a title that is already decided.
 - **Season progress** in the header: one segment per round, showing what has been raced and what you've simulated.
 - **Save and share.** Sign in with an emailed link to save a simulation and get a public link to it. Saves are frozen:
-  they keep showing the prediction as it was made.
+  they keep showing the prediction as it was made. Links are short, so treat saves as public.
 - **End of season.** Once every race is run, the champions are shown alongside the final standings. Between New Year
   and the first race of a new season, last season's final standings are shown instead.
 - **What's new.** The changelog (`public/changelog.md`) is available from the header.
@@ -87,6 +87,9 @@ Without a `RESEND_API_KEY`, the local Worker prints sign-in links to its termina
 4. Simulated races are stored as finishing orders. `src/services/standings.ts` adds their points to the real
    standings, and `src/services/getTitleChance.ts` works out who can still win given the points left to race for.
 
+Each change to the simulation is also kept in `localStorage` for 3 days, with the standings it's based on. A refresh
+restores it without calling the API; "Reset" drops it and loads the latest season.
+
 ### API proxy and caching
 
 The browser never calls Jolpica directly. `worker/index.ts` is a Cloudflare Worker that forwards
@@ -104,6 +107,9 @@ tells browsers to cache them for 25 minutes. This keeps traffic to the community
 `worker/saves.ts` handles `/api/saves`. A save is a snapshot: the real standings and calendar at that moment, plus the
 simulated finishing orders. `src/services/snapshot.ts` defines it for both the app and the Worker, which rejects
 snapshots that don't add up. The public page, `/s/<id>`, recomputes the projected standings from the snapshot.
+
+`src/services/shareImage.ts` draws the images for social media on a canvas, in the browser. There are two
+formats and nine styles; the square one in the chosen style is uploaded with the save. For `/s/*`, `worker/sharePage.ts` adds link preview tags to the app's page and serves that image.
 
 ### Project structure
 
@@ -137,7 +143,7 @@ The tests in `worker/` call the Worker directly, with a real in-memory D1 databa
 ## Deployment
 
 Cloudflare Workers Builds deploys the `main` branch: it runs `pnpm build`, then `wrangler deploy`. `wrangler.toml` serves
-`build/` as static assets and runs the Worker only for `/api/*`. Other branches are deployed with `wrangler
+`build/` as static assets and runs the Worker only for `/api/*` and `/s/*`. Other branches are deployed with `wrangler
 preview` and get a preview URL.
 
 Wrangler doesn't apply database migrations on deploy. Run `pnpm wrangler d1 migrations apply DB --remote` before merging

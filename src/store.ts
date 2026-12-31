@@ -10,7 +10,7 @@ import {
   transformDriverStandings,
   transformRaceSchedule,
 } from "./api/transforms";
-import { takeDraft } from "./services/snapshot";
+import { loadSimulation, storeSimulation } from "./services/snapshot";
 import {
   ConstructorStandingsResponseSchema,
   DriverStandingsResponseSchema,
@@ -57,8 +57,11 @@ interface F1Store {
   fetchChangelog: () => Promise<void>;
   fetchUser: () => Promise<void>;
   fetchSaves: () => Promise<void>;
-  /** Returns whether there was a simulation to bring back. */
-  restoreDraft: () => boolean;
+  /** When the simulation loaded from this browser was last changed. The
+   * standings are from then too, or older. */
+  restoredFrom: number | undefined;
+  /** Drops the simulation and loads the latest season. */
+  reset: () => Promise<void>;
 }
 
 export const useStore = create<F1Store>((set, get) => ({
@@ -67,13 +70,24 @@ export const useStore = create<F1Store>((set, get) => ({
   raceSchedule: undefined,
   eventSchedule: [],
   upcomingRaceResultList: [],
-  setUpcomingRaceResultList: (update) =>
+  setUpcomingRaceResultList: (update) => {
     set((state) => ({
       upcomingRaceResultList:
         typeof update === "function"
           ? update(state.upcomingRaceResultList)
           : update,
-    })),
+    }));
+    const { driverStandings, constructorStandings, raceSchedule } = get();
+    if (driverStandings && constructorStandings && raceSchedule) {
+      storeSimulation({
+        driverStandings,
+        constructorStandings,
+        raceSchedule,
+        upcomingRaceResultList: get().upcomingRaceResultList,
+      });
+    }
+  },
+  restoredFrom: undefined,
   changelog: undefined,
   user: undefined,
   saves: undefined,
@@ -82,6 +96,12 @@ export const useStore = create<F1Store>((set, get) => ({
 
   fetchAll: async () => {
     if (get().isLoading || get().driverStandings) return;
+
+    const restored = loadSimulation();
+    if (restored) {
+      set({ ...restored, isError: false });
+      return;
+    }
 
     set({ isLoading: true, isError: false });
 
@@ -148,12 +168,13 @@ export const useStore = create<F1Store>((set, get) => ({
     }
   },
 
-  restoreDraft: () => {
-    const { driverStandings, eventSchedule, upcomingRaceResultList } = get();
-    if (!driverStandings || upcomingRaceResultList.length) return false;
-    const draft = takeDraft(driverStandings, eventSchedule);
-    if (!draft) return false;
-    set({ upcomingRaceResultList: draft });
-    return true;
+  reset: () => {
+    storeSimulation(undefined);
+    set({
+      driverStandings: undefined,
+      upcomingRaceResultList: [],
+      restoredFrom: undefined,
+    });
+    return get().fetchAll();
   },
 }));

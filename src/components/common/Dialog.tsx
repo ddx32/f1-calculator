@@ -6,19 +6,31 @@ type Props = {
   /** Open it with ref.current.showModal(). */
   ref: RefObject<HTMLDialogElement | null>;
   title: string;
+  isFullScreen?: boolean;
+  onClose?: () => void;
   children: ReactNode;
 };
 
-export function Dialog({ ref, title, children }: Props) {
+export function Dialog({
+  ref,
+  title,
+  isFullScreen = false,
+  onClose,
+  children,
+}: Props) {
   const titleId = useId();
 
   return (
     <dialog
       ref={ref}
+      onClose={onClose}
       aria-labelledby={titleId}
       className={css({
-        width: "min(40rem, calc(100% - 2rem))",
-        maxHeight: "min(40rem, calc(100% - 2rem))",
+        width: isFullScreen ? "100%" : "min(40rem, calc(100% - 2rem))",
+        maxWidth: "none",
+        height: isFullScreen ? "100dvh" : "fit-content",
+        maxHeight: isFullScreen ? "none" : "min(40rem, calc(100% - 2rem))",
+        overscrollBehavior: "contain",
         margin: "auto",
         padding: 0,
         border: "none",
@@ -31,6 +43,7 @@ export function Dialog({ ref, title, children }: Props) {
         className={css({
           position: "sticky",
           top: 0,
+          zIndex: 1,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",

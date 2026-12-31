@@ -4,6 +4,7 @@ import { css } from "../styled-system/css";
 import { Footer } from "./components/Footer";
 import { HowItWorks } from "./components/layout/HowItWorks";
 import { Masthead } from "./components/layout/Masthead";
+import { RestoredNotice } from "./components/RestoredNotice";
 import { StandingsController } from "./components/StandingsController";
 
 const contentContainer = css({
@@ -20,6 +21,7 @@ function Main() {
   return (
     <>
       <Masthead />
+      <RestoredNotice />
       <main className={contentContainer}>
         <StandingsController />
       </main>

@@ -1,7 +1,8 @@
 import { handleAccount, isAccountPath, reply } from "./account";
 import { handleSaves, isSavesPath } from "./saves";
+import { handleSharePage, isSharePath } from "./sharePage";
 
-// Only /api/* reaches the Worker (see run_worker_first); everything else is a static asset.
+// Only /api/* and /s/* reach the Worker (see run_worker_first); everything else is a static asset.
 export default {
   async fetch(request, env) {
     const { origin, pathname } = new URL(request.url);
@@ -10,6 +11,8 @@ export default {
     }
     if (isAccountPath(pathname)) return handleAccount(request, env);
     if (isSavesPath(pathname)) return handleSaves(request, env);
+    if (isSharePath(pathname)) return handleSharePage(request, env);
+    if (!pathname.startsWith("/api")) return env.ASSETS.fetch(request);
 
     const path = pathname.replace(/^\/api\/?/, "");
 

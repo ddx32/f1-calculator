@@ -5,12 +5,7 @@ import { requestSignInLink } from "../../api/account";
 import { button, hint, input, link, stack } from "./formStyles";
 import { useAction } from "./useAction";
 
-type Props = {
-  /** Called when the email is on its way. */
-  onSent?: () => void;
-};
-
-export function SignInForm({ onSent }: Props) {
+export function SignInForm() {
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string>();
   const { run, isPending, errorMessage } = useAction();
@@ -30,7 +25,6 @@ export function SignInForm({ onSent }: Props) {
       () => requestSignInLink(email),
       () => {
         setSentTo(email);
-        onSent?.();
       },
     );
   };

@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { css } from "../../../styled-system/css";
 import { fetchSharedSave } from "../../api/saves";
 import { formatUnixDate } from "../../common/formatDate";
+import { getShareImageData } from "../../services/shareImage";
 import { restoreSnapshot } from "../../services/snapshot";
 import { getStandingsAfterRounds } from "../../services/standings";
+import { Dialog } from "../common/Dialog";
 import { SectionHeader } from "../common/SectionHeader";
+import { SharePanel } from "../common/SharePanel";
 import { Footer } from "../Footer";
 import { Masthead } from "../layout/Masthead";
 import { LoadError } from "../LoadError";
@@ -16,13 +19,22 @@ import { UpcomingRaceResult } from "../UpcomingRaceResults/UpcomingRaceResult";
 
 async function load(id: string) {
   const save = await fetchSharedSave(id);
-  return save && { ...save, ...restoreSnapshot(save.snapshot) };
+  if (!save) return null;
+  const simulation = restoreSnapshot(save.snapshot);
+  return {
+    ...save,
+    ...simulation,
+    image: getShareImageData(save.title, simulation),
+  };
 }
 
 type Save = NonNullable<Awaited<ReturnType<typeof load>>>;
 
-function SharedSave({ save }: { save: Save }) {
+function SharedSave({ id, save }: { id: string; save: Save }) {
   const [expanded, setExpanded] = useState<string>();
+  const dialog = useRef<HTMLDialogElement>(null);
+  // Most visitors only look, so the images wait until someone shares.
+  const [hasShared, setHasShared] = useState(false);
   const { driverStandings, constructorStandings, upcomingRaceResultList } =
     save;
 
@@ -61,6 +73,27 @@ function SharedSave({ save }: { save: Save }) {
         >
           Make your own prediction
         </a>
+        <button
+          type="button"
+          onClick={() => {
+            setHasShared(true);
+            dialog.current?.showModal();
+          }}
+          className={css({
+            width: "100%",
+            marginTop: "0.5rem",
+            padding: "0.75rem",
+            backgroundColor: "transparent",
+            border: "1px solid token(colors.lightGray)",
+            fontWeight: "bold",
+            _hover: { backgroundColor: "darkGray" },
+          })}
+        >
+          Share this prediction
+        </button>
+        <Dialog ref={dialog} title="Share this prediction" isFullScreen>
+          {hasShared && <SharePanel id={id} data={save.image} />}
+        </Dialog>
       </section>
 
       <Standings
@@ -115,7 +148,7 @@ export function SharedSavePage({ id }: { id: string }) {
         {isError ? (
           <LoadError onRetry={retry} />
         ) : save ? (
-          <SharedSave save={save} />
+          <SharedSave id={id} save={save} />
         ) : save === null ? (
           <NoSeasonData>
             This simulation doesn&apos;t exist or was deleted.

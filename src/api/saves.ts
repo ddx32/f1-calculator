@@ -1,6 +1,11 @@
 import { z } from "zod";
 
 import {
+  drawShareImage,
+  ShareImageData,
+  ShareStyle,
+} from "../services/shareImage";
+import {
   createSnapshot,
   SnapshotSchema,
   SnapshotSource,
@@ -29,6 +34,22 @@ export const createSave = (title: string, source: SnapshotSource) =>
     { title, snapshot: createSnapshot(source) },
     z.object({ id: z.string() }),
   );
+
+/** The image that link previews show. The save works without it. */
+export async function addSaveImage(
+  id: string,
+  style: ShareStyle,
+  data: ShareImageData,
+) {
+  try {
+    const canvas = await drawShareImage("square", style, data);
+    const image = canvas.toDataURL("image/png").split(",")[1];
+    const { error } = await send("PUT", `/api/saves/${id}/image`, { image });
+    if (error) throw new Error(error);
+  } catch (error) {
+    console.error("Preview image not saved", error);
+  }
+}
 
 export const deleteSave = (id: string) => send("DELETE", `/api/saves/${id}`);
 

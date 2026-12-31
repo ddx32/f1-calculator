@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { css } from "../../../styled-system/css";
+import { css, cx } from "../../../styled-system/css";
 import { button, input } from "./formStyles";
 
 export function ShareLink({ id }: { id: string }) {
@@ -20,20 +20,24 @@ export function ShareLink({ id }: { id: string }) {
     <div
       className={css({
         display: "flex",
-        flexWrap: "wrap",
-        alignItems: "flex-end",
+        alignItems: "stretch",
         gap: "0.5rem",
         width: "100%",
       })}
     >
       <input
-        className={input}
+        className={cx(input, css({ flex: 1, minWidth: 0 }))}
+        style={{ marginTop: 0 }}
         aria-label="Public link"
         readOnly
         value={url}
         onFocus={(event) => event.target.select()}
       />
-      <button type="button" className={button} onClick={copy}>
+      <button
+        type="button"
+        className={cx(button, css({ flexShrink: 0 }))}
+        onClick={copy}
+      >
         <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
       </button>
     </div>

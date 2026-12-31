@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { scenarios } from "../fixtures/api/season2030";
 import {
@@ -70,7 +70,7 @@ const list = async (cookie: string) =>
 test("a saved simulation comes back the same, for anyone with the link", async () => {
   const cookie = await signIn("fan@example.com");
   const id = await saveOne(cookie, "  Reverse grid ");
-  expect(id).toMatch(/^[0-9a-f]{32}$/);
+  expect(id).toMatch(/^[2-9b-z]{4}$/);
 
   const response = await call("GET", `/api/saves/${id}`);
   const body = (await response.json()) as { snapshot: unknown };
@@ -185,4 +185,96 @@ test("deleting the account deletes its saves", async () => {
   await call("DELETE", "/api/me", { cookie });
   expect(await me(cookie)).toBeNull();
   expect((await call("GET", `/api/saves/${id}`)).status).toBe(404);
+});
+
+/** A PNG header of the given size, padded to look like a small file. */
+function png(width = 1080, height = 1080) {
+  const bytes = Buffer.alloc(300, 7);
+  bytes.write("\x89PNG\r\n\x1a\n\0\0\0\rIHDR", 0, "latin1");
+  bytes.writeUInt32BE(width, 16);
+  bytes.writeUInt32BE(height, 20);
+  return bytes;
+}
+
+const addImage = (cookie: string | undefined, id: string, image: string) =>
+  call("PUT", `/api/saves/${id}/image`, { cookie, body: { image } });
+
+test("serves the preview image exactly as uploaded, once", async () => {
+  const cookie = await signIn("fan@example.com");
+  const id = await saveOne(cookie);
+  const path = `/s/${id}/image.png`;
+  expect((await call("GET", path)).status).toBe(404);
+
+  const image = png();
+  const upload = () => addImage(cookie, id, image.toString("base64"));
+  expect((await upload()).status).toBe(200);
+  const response = await call("GET", path);
+  expect(response.headers.get("Content-Type")).toBe("image/png");
+  expect(Buffer.from(await response.arrayBuffer()).equals(image)).toBe(true);
+
+  expect((await upload()).status).toBe(404);
+  await call("DELETE", `/api/saves/${id}`, { cookie });
+  expect((await call("GET", path)).status).toBe(404);
+});
+
+test("rejects images that aren't the owner's, a square PNG, or small", async () => {
+  const cookie = await signIn("fan@example.com");
+  const other = await signIn("other@example.com");
+  const id = await saveOne(cookie);
+  const valid = png().toString("base64");
+  const status = async (image: string, as: string | undefined = cookie) =>
+    (await addImage(as, id, image)).status;
+
+  expect((await addImage(undefined, id, valid)).status).toBe(401);
+  expect(await status(valid, other)).toBe(404);
+  expect(await status(png(1200, 630).toString("base64"))).toBe(400);
+  expect(await status(btoa("<svg onload=alert(1)>"))).toBe(400);
+  expect(await status(`${valid.slice(0, 40)}<script>`)).toBe(400);
+  expect(await status(valid + "A".repeat(400_100))).toBe(413);
+  expect((await call("GET", `/s/${id}/image.png`)).status).toBe(404);
+});
+
+test("the public page has an escaped title and preview tags", async () => {
+  const cookie = await signIn("fan@example.com");
+  const id = await saveOne(cookie, `"><script>$&'`);
+  const page = async () => {
+    const response = await call("GET", `/s/${id}`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("ETag")).toBeNull();
+    return response.text();
+  };
+
+  const html = await page();
+  expect(html).toContain(
+    "<title>&#34;&#62;&#60;script&#62;$&#38;&#39;</title>",
+  );
+  expect(html).not.toContain("<script>");
+  expect(html).toContain('name="robots" content="noindex"');
+  expect(html).not.toContain("og:image");
+  expect(html).not.toContain("fan@example.com");
+
+  await addImage(cookie, id, png().toString("base64"));
+  expect(await page()).toContain(
+    `property="og:image" content="https://f1calculator.com/s/${id}/image.png"`,
+  );
+});
+
+test("an unknown public page is the app with a 404", async () => {
+  const response = await call("GET", `/s/${"0".repeat(32)}`);
+  expect(response.status).toBe(404);
+  expect(await response.text()).toContain("<title>App</title>");
+});
+
+test("links get longer only when the short ones are taken", async () => {
+  const cookie = await signIn("fan@example.com");
+  const random = vi
+    .spyOn(crypto, "getRandomValues")
+    .mockImplementation((array) => array);
+  try {
+    expect(await saveOne(cookie)).toBe("2222");
+    expect(await saveOne(cookie)).toBe("22222");
+    expect(await saveOne(cookie)).toBe("222222");
+  } finally {
+    random.mockRestore();
+  }
 });
