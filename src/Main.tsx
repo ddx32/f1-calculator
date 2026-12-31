@@ -6,6 +6,7 @@ import { HowItWorks } from "./components/layout/HowItWorks";
 import { Masthead } from "./components/layout/Masthead";
 import { RestoredNotice } from "./components/RestoredNotice";
 import { StandingsController } from "./components/StandingsController";
+import { WhatsNew } from "./components/WhatsNew";
 
 const contentContainer = css({
   display: "grid",
@@ -26,6 +27,7 @@ function Main() {
         <StandingsController />
       </main>
       <HowItWorks />
+      <WhatsNew />
       <Footer />
     </>
   );

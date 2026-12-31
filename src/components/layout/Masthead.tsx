@@ -2,7 +2,6 @@ import { css } from "../../../styled-system/css";
 import { Account } from "./Account";
 import { Logo } from "./Logo";
 import { SeasonStrip } from "./SeasonStrip";
-import { WhatsNew } from "./WhatsNew";
 
 export function Masthead() {
   return (
@@ -30,11 +29,8 @@ export function Masthead() {
             position: "absolute",
             top: 0,
             right: { base: "0.9rem", md: "1.25rem" },
-            display: "flex",
-            gap: "0.25rem",
           })}
         >
-          <WhatsNew />
           <Account />
         </div>
         <SeasonStrip />

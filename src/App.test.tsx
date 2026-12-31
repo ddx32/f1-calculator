@@ -435,30 +435,28 @@ describe("season complete", () => {
 });
 
 describe("what's new", () => {
-  test("loads the changelog when opened, once", async () => {
+  const section = () =>
+    within(screen.getByRole("region", { name: "What's new" }));
+
+  test("previews the changelog and expands it", async () => {
     const { user, fetchMock } = renderApp(scenarios.afterRound1);
-    await loaded();
-    const changelogCalls = () =>
+    expect(
+      await section().findByRole("heading", { name: "2030-01-01" }),
+    ).toBeTruthy();
+    expect(section().getByText("Added a test changelog entry.")).toBeTruthy();
+    expect(
       fetchMock.mock.calls.filter(([url]) =>
         String(url).endsWith("/changelog.md"),
-      ).length;
-    expect(changelogCalls()).toBe(0);
+      ),
+    ).toHaveLength(1);
 
-    await user.click(screen.getByRole("button", { name: "What's new" }));
-    const dialog = screen.getByRole("dialog", { name: "What's new" });
-    expect(
-      await within(dialog).findByRole("heading", { name: "2030-01-01" }),
-    ).toBeTruthy();
-    expect(
-      within(dialog).getByText("Added a test changelog entry."),
-    ).toBeTruthy();
-
-    await user.click(within(dialog).getByRole("button", { name: "Close" }));
-    await user.click(screen.getByRole("button", { name: "What's new" }));
-    expect(changelogCalls()).toBe(1);
+    const toggle = section().getByRole("button", { expanded: false });
+    await user.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(toggle.textContent).toBe("Show less");
   });
 
-  test("explains a failed load and retries on the next open", async () => {
+  test("explains a failed load and retries", async () => {
     let failing = true;
     const { user } = renderApp(scenarios.afterRound1, {
       changelog: () =>
@@ -466,18 +464,12 @@ describe("what's new", () => {
           ? Promise.reject(new Error("offline"))
           : new Response("### Back online"),
     });
-    await loaded();
-
-    await user.click(screen.getByRole("button", { name: "What's new" }));
-    expect(
-      await screen.findByText(/The list of changes didn't load/),
-    ).toBeTruthy();
+    expect(await section().findByText(/didn't load/)).toBeTruthy();
 
     failing = false;
-    await user.click(screen.getByRole("button", { name: "Close" }));
-    await user.click(screen.getByRole("button", { name: "What's new" }));
+    await user.click(section().getByRole("button", { name: "Try again" }));
     expect(
-      await screen.findByRole("heading", { name: "Back online" }),
+      await section().findByRole("heading", { name: "Back online" }),
     ).toBeTruthy();
   });
 });

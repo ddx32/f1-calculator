@@ -51,8 +51,13 @@ export function MastheadButton({ onClick, icon, children }: Props) {
         <path d={icon} />
       </svg>
       <span
-        // Phones only have room for the icons.
-        className={css({ srOnly: { base: true, md: false } })}
+        // Only a long username gets cut.
+        className={css({
+          maxWidth: { base: "4.25rem", md: "14rem" },
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+        })}
       >
         {children}
       </span>
