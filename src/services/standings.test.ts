@@ -1,14 +1,14 @@
 import { expect, test } from "vitest";
 
 import { driverStandings } from "../../fixtures/standings";
-import { upcomingRaceResults } from "../../fixtures/upcomingRaceResults";
-import { RaceEvent, RaceType, UpcomingRaceResult } from "../types/entities";
+import { upcomingRaces } from "../../fixtures/upcomingRaces";
+import { RaceEvent, RaceType, SimulatedRace } from "../types/entities";
 import { getStandingsAfterRounds } from "./standings";
 
 test("should calculate standings after a race (races)", () => {
   const afterRaceStandings = getStandingsAfterRounds(
     driverStandings,
-    upcomingRaceResults,
+    upcomingRaces,
   );
 
   expect(afterRaceStandings[3].Driver.driverId).toBe("russell");
@@ -40,7 +40,8 @@ test("an edited past race swaps what each place really paid", () => {
   const edit = (eventType: RaceType) => {
     // Half points, as in a race stopped early.
     const actual = [entry(a, 12.5), entry(b, 9)];
-    const result: UpcomingRaceResult = {
+    const result: SimulatedRace = {
+      kind: "edited",
       RaceEvent: { eventType } as RaceEvent,
       results: actual.toReversed(),
       actual,

@@ -2,13 +2,7 @@ import { SetStateAction } from "react";
 import { create } from "zustand";
 
 import { fetchApi, fetchRaceEntries } from "./api/api";
-import {
-  getEventsSchedule,
-  keepCurrentTeams,
-  transformConstructorStandings,
-  transformDriverStandings,
-  transformRaceSchedule,
-} from "./api/transforms";
+import { getEventsSchedule, keepCurrentTeams } from "./api/transforms";
 import { getLastRound } from "./common/getRemainingEvents";
 import { fetchUser, User } from "./features/account/accountApi";
 import { fetchSaves, SaveSummary } from "./features/share/savesApi";
@@ -22,10 +16,11 @@ import {
   RaceScheduleResponseSchema,
 } from "./types/apiSchemas";
 import {
+  ConstructorStandingsList,
+  DriverStandingsList,
   RaceEvent,
   RaceTable,
-  StandingsList,
-  UpcomingRaceResult,
+  SimulatedRace,
 } from "./types/entities";
 
 function fetchSeason(season: number) {
@@ -42,10 +37,10 @@ function fetchSeason(season: number) {
 
 /** Finds out who drivers race for now, if any of them has changed teams. */
 async function resolveTeams(
-  driverStandings: StandingsList,
+  driverStandings: DriverStandingsList,
   eventSchedule: RaceEvent[],
 ) {
-  const hasSwitch = driverStandings.DriverStandings?.some(
+  const hasSwitch = driverStandings.DriverStandings.some(
     ({ Constructors }) => Constructors.length > 1,
   );
   const lastRound = getLastRound(eventSchedule, driverStandings);
@@ -59,16 +54,14 @@ async function resolveTeams(
 }
 
 interface F1Store {
-  driverStandings: StandingsList | undefined;
-  constructorStandings: StandingsList | undefined;
+  driverStandings: DriverStandingsList | undefined;
+  constructorStandings: ConstructorStandingsList | undefined;
   raceSchedule: RaceTable | undefined;
   eventSchedule: RaceEvent[];
   /** Races the user has simulated, in calendar order. Edited races that have
-   * already been run come first, and have `actual`. */
-  upcomingRaceResultList: UpcomingRaceResult[];
-  setUpcomingRaceResultList: (
-    update: SetStateAction<UpcomingRaceResult[]>,
-  ) => void;
+   * already been run come first. */
+  simulatedRaces: SimulatedRace[];
+  setSimulatedRaces: (update: SetStateAction<SimulatedRace[]>) => void;
   /** undefined: not known yet; null: signed out. */
   user: User | null | undefined;
   /** undefined: loading; null: failed. */
@@ -90,13 +83,11 @@ export const useStore = create<F1Store>((set, get) => ({
   constructorStandings: undefined,
   raceSchedule: undefined,
   eventSchedule: [],
-  upcomingRaceResultList: [],
-  setUpcomingRaceResultList: (update) => {
+  simulatedRaces: [],
+  setSimulatedRaces: (update) => {
     set((state) => ({
-      upcomingRaceResultList:
-        typeof update === "function"
-          ? update(state.upcomingRaceResultList)
-          : update,
+      simulatedRaces:
+        typeof update === "function" ? update(state.simulatedRaces) : update,
     }));
     const { driverStandings, constructorStandings, raceSchedule } = get();
     if (driverStandings && constructorStandings && raceSchedule) {
@@ -104,7 +95,7 @@ export const useStore = create<F1Store>((set, get) => ({
         driverStandings,
         constructorStandings,
         raceSchedule,
-        upcomingRaceResultList: get().upcomingRaceResultList,
+        simulatedRaces: get().simulatedRaces,
       });
     }
   },
@@ -127,22 +118,17 @@ export const useStore = create<F1Store>((set, get) => ({
 
     try {
       const currentSeason = new Date().getFullYear();
-      let [driverData, constructorData, raceData] =
+      let [listedStandings, constructorStandings, raceSchedule] =
         await fetchSeason(currentSeason);
 
       // Off-season (New Year until the first race has standings): keep
       // showing last season's final standings instead of an empty page.
-      if (!driverData.MRData.StandingsTable.StandingsLists.length) {
-        [driverData, constructorData, raceData] = await fetchSeason(
-          currentSeason - 1,
-        );
+      if (!listedStandings) {
+        [listedStandings, constructorStandings, raceSchedule] =
+          await fetchSeason(currentSeason - 1);
       }
 
-      const listedStandings = transformDriverStandings(driverData);
-      const constructorStandings =
-        transformConstructorStandings(constructorData);
-      const raceSchedule = transformRaceSchedule(raceData);
-      const eventSchedule = raceSchedule ? getEventsSchedule(raceSchedule) : [];
+      const eventSchedule = getEventsSchedule(raceSchedule);
       const driverStandings =
         listedStandings && (await resolveTeams(listedStandings, eventSchedule));
 
@@ -179,7 +165,7 @@ export const useStore = create<F1Store>((set, get) => ({
     storeSimulation(undefined);
     set({
       driverStandings: undefined,
-      upcomingRaceResultList: [],
+      simulatedRaces: [],
       restoredFrom: undefined,
     });
     return get().fetchAll();

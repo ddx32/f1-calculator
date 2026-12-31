@@ -1,5 +1,6 @@
 import { SetStateAction, useState } from "react";
 
+import { getEventName } from "../../common/getEventName";
 import {
   getRemainingEventCount,
   getRemainingEventList,
@@ -8,46 +9,35 @@ import { SectionHeader } from "../../components/ui/SectionHeader";
 import {
   DriverStanding,
   RaceEvent,
-  RaceType,
-  UpcomingRaceResult,
+  SimulatedRace,
+  UpcomingRace,
 } from "../../types/entities";
 import { AddNextRaceResults } from "./AddNextRaceResults";
 import { RemoveLastRaceResult } from "./RemoveLastRaceResult";
-import { UpcomingRaceResult as UpcomingRaceResultComponent } from "./UpcomingRaceResult";
+import { SimulatedRaceCard } from "./SimulatedRaceCard";
 
 type Props = {
   lastRound: RaceEvent;
   raceSchedule: RaceEvent[];
   driverStandings: DriverStanding[];
-  /** Without edits of past races. */
-  upcomingRaceResultList: UpcomingRaceResult[];
-  /** Gets those edits too, before the upcoming races. */
-  setUpcomingRaceResultList: (
-    update: SetStateAction<UpcomingRaceResult[]>,
-  ) => void;
+  upcomingRaces: UpcomingRace[];
+  /** Gets the edited past races too, before the upcoming ones. */
+  setSimulatedRaces: (update: SetStateAction<SimulatedRace[]>) => void;
 };
 
 export function UpcomingRaceResultList({
   lastRound,
   raceSchedule,
   driverStandings,
-  upcomingRaceResultList,
-  setUpcomingRaceResultList,
+  upcomingRaces,
+  setSimulatedRaces,
 }: Props) {
-  const previousEvent = upcomingRaceResultList.at(-1)?.RaceEvent || lastRound;
+  const previousEvent = upcomingRaces.at(-1)?.RaceEvent || lastRound;
   const upcomingRaceEvent = getRemainingEventList(
     raceSchedule,
     previousEvent,
   )[0];
   const [currentExpanded, setCurrentExpanded] = useState<number | null>(null);
-
-  const getNextRaceName = () => {
-    return `${upcomingRaceEvent.Race.season} ${
-      upcomingRaceEvent.Race.raceName
-    }${
-      upcomingRaceEvent.eventType === RaceType.SPRINT_RACE ? " (Sprint)" : ""
-    }`;
-  };
 
   const { grandsPrixRemaining, sprintsRemaining } = getRemainingEventCount(
     raceSchedule,
@@ -61,8 +51,9 @@ export function UpcomingRaceResultList({
     .filter(Boolean)
     .join(" and ");
 
-  const getRaceResult = (raceEvent: RaceEvent): UpcomingRaceResult => {
+  const getRaceResult = (raceEvent: RaceEvent): UpcomingRace => {
     return {
+      kind: "upcoming",
       RaceEvent: raceEvent,
       results: driverStandings.map((standing) => ({
         Driver: standing.Driver,
@@ -73,12 +64,12 @@ export function UpcomingRaceResultList({
 
   const addNextRace = () => {
     const nextRaceResult = getRaceResult(upcomingRaceEvent);
-    setUpcomingRaceResultList((prevState) => [...prevState, nextRaceResult]);
-    setCurrentExpanded(upcomingRaceResultList.length);
+    setSimulatedRaces((prevState) => [...prevState, nextRaceResult]);
+    setCurrentExpanded(upcomingRaces.length);
   };
 
   const removeLastRace = () => {
-    setUpcomingRaceResultList((prevState) => {
+    setSimulatedRaces((prevState) => {
       const updatedList = [...prevState];
       updatedList.pop();
       return updatedList;
@@ -90,8 +81,8 @@ export function UpcomingRaceResultList({
     setCurrentExpanded(expanded);
   };
 
-  const setRaceResult = (result: UpcomingRaceResult) =>
-    setUpcomingRaceResultList((prevState) =>
+  const setRaceResult = (result: SimulatedRace) =>
+    setSimulatedRaces((prevState) =>
       prevState.map((current) =>
         current.RaceEvent.id === result.RaceEvent.id ? result : current,
       ),
@@ -102,9 +93,9 @@ export function UpcomingRaceResultList({
       <SectionHeader detail={`${remaining} to go`}>
         Upcoming races
       </SectionHeader>
-      {upcomingRaceResultList.length > 0 &&
-        upcomingRaceResultList.map((raceResult, index) => (
-          <UpcomingRaceResultComponent
+      {upcomingRaces.length > 0 &&
+        upcomingRaces.map((raceResult, index) => (
+          <SimulatedRaceCard
             key={raceResult.RaceEvent.id}
             raceResult={raceResult}
             setRaceResult={setRaceResult}
@@ -115,12 +106,12 @@ export function UpcomingRaceResultList({
 
       {upcomingRaceEvent && (
         <AddNextRaceResults
-          raceName={getNextRaceName()}
+          raceName={`${upcomingRaceEvent.Race.season} ${getEventName(upcomingRaceEvent)}`}
           onClick={addNextRace}
         />
       )}
 
-      {upcomingRaceResultList.length > 0 && (
+      {upcomingRaces.length > 0 && (
         <RemoveLastRaceResult onClick={removeLastRace} />
       )}
     </section>

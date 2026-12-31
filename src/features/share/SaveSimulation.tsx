@@ -5,8 +5,8 @@ import { Dialog } from "../../components/ui/Dialog";
 import { primaryButton, stack } from "../../components/ui/formStyles";
 import { LazyContent } from "../../components/ui/LazyContent";
 import { useStore } from "../../store";
-import { RaceEvent } from "../../types/entities";
 import { SignInForm } from "../account/SignInForm";
+import type { SaveFormProps } from "./SaveForm";
 
 const SaveForm = lazy(() =>
   import("./SaveForm").then((module) => ({ default: module.SaveForm })),
@@ -14,7 +14,7 @@ const SaveForm = lazy(() =>
 
 const narrow = css({ maxWidth: "36rem", margin: "0 auto" });
 
-export function SaveSimulation({ lastEvent }: { lastEvent: RaceEvent }) {
+export function SaveSimulation(props: SaveFormProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const user = useStore((s) => s.user);
   // Each opening starts afresh, so a changed simulation can be saved again.
@@ -44,7 +44,7 @@ export function SaveSimulation({ lastEvent }: { lastEvent: RaceEvent }) {
         {user ? (
           isOpen && (
             <LazyContent>
-              <SaveForm lastEvent={lastEvent} />
+              <SaveForm {...props} />
             </LazyContent>
           )
         ) : (

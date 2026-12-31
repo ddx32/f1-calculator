@@ -2,8 +2,8 @@ import { isConstructorStanding, isDriverStanding } from "../common/typeGuards";
 import {
   RaceResult,
   RaceType,
+  SimulatedRace,
   Standing,
-  UpcomingRaceResult,
 } from "../types/entities";
 import { getPointsForPlace } from "./pointsCalculations";
 
@@ -22,12 +22,12 @@ function sortPositions<T extends Standing>(entrants: T[]) {
 /** Adds the race's points and wins, or takes them away with a sign of -1. */
 function applyResults<T extends Standing>(
   standings: T[],
-  raceResult: UpcomingRaceResult,
+  race: SimulatedRace,
   results: RaceResult[],
   sign: 1 | -1,
 ): T[] {
   // The championship counts Grand Prix wins only.
-  const isGrandPrix = raceResult.RaceEvent.eventType === RaceType.GRAND_PRIX;
+  const isGrandPrix = race.RaceEvent.eventType === RaceType.GRAND_PRIX;
 
   return results.reduce((standings, currentResult, position) => {
     const standingIndex = standings.findIndex((standing) => {
@@ -49,7 +49,7 @@ function applyResults<T extends Standing>(
     const wins = position === 0 && isGrandPrix ? 1 : 0;
     return standings.with(standingIndex, {
       ...standing,
-      points: standing.points + sign * getPointsForPlace(raceResult, position),
+      points: standing.points + sign * getPointsForPlace(race, position),
       wins: standing.wins + sign * wins,
     });
   }, standings);
@@ -57,33 +57,30 @@ function applyResults<T extends Standing>(
 
 function getStandingsAfterRound<T extends Standing>(
   standings: T[],
-  raceResult: UpcomingRaceResult,
+  race: SimulatedRace,
 ): T[] {
   // The real standings already include races that have been run.
-  const before = raceResult.actual
-    ? applyResults(standings, raceResult, raceResult.actual, -1)
-    : standings;
-  return applyResults(before, raceResult, raceResult.results, 1);
+  const before =
+    race.kind === "edited"
+      ? applyResults(standings, race, race.actual, -1)
+      : standings;
+  return applyResults(before, race, race.results, 1);
 }
 
 /** Whether a race already run has a different finishing order. */
-export const isEdited = ({ results, actual }: UpcomingRaceResult) =>
-  !!actual?.some(
-    ({ Driver }, index) => Driver.driverId !== results[index].Driver.driverId,
+export const isReordered = (race: SimulatedRace) =>
+  race.kind === "edited" &&
+  race.actual.some(
+    ({ Driver }, index) =>
+      Driver.driverId !== race.results[index].Driver.driverId,
   );
 
 export function getStandingsAfterRounds<T extends Standing>(
   currentStandings: T[],
-  raceResultList: UpcomingRaceResult[],
+  simulatedRaces: SimulatedRace[],
 ) {
-  const finalStandings: T[] = raceResultList.reduce(
-    (standings, upcomingRaceResult) => {
-      const standingsAfterRound = getStandingsAfterRound(
-        standings,
-        upcomingRaceResult,
-      );
-      return standingsAfterRound;
-    },
+  const finalStandings: T[] = simulatedRaces.reduce(
+    getStandingsAfterRound,
     currentStandings,
   );
 

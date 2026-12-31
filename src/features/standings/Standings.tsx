@@ -1,9 +1,9 @@
+import { getEventName } from "../../common/getEventName";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import {
   ConstructorStanding,
   DriverStanding,
   RaceEvent,
-  RaceType,
 } from "../../types/entities";
 import { ConstructorStandings } from "./ConstructorStandings";
 import { DriverStandings } from "./DriverStandings";
@@ -29,9 +29,7 @@ export function Standings({
   isFinal = false,
   actualStandings,
 }: Props) {
-  const roundName = `${lastRound.Race.season} ${lastRound.Race.raceName}${
-    lastRound.eventType === RaceType.SPRINT_RACE ? " (Sprint)" : ""
-  }`;
+  const roundName = `${lastRound.Race.season} ${getEventName(lastRound)}`;
   const title = isFinal
     ? "Final standings"
     : actualStandings

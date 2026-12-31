@@ -1,7 +1,8 @@
-import { UpcomingRaceResult } from "../src/types/entities";
+import { UpcomingRace } from "../src/types/entities";
 
-export const upcomingRaceResults: UpcomingRaceResult[] = [
+export const upcomingRaces: UpcomingRace[] = [
   {
+    kind: "upcoming",
     RaceEvent: {
       Race: {
         season: "2022",
@@ -132,6 +133,7 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
     ],
   },
   {
+    kind: "upcoming",
     RaceEvent: {
       Race: {
         season: "2022",
@@ -262,6 +264,7 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
     ],
   },
   {
+    kind: "upcoming",
     RaceEvent: {
       Race: {
         season: "2022",

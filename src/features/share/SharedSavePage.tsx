@@ -17,7 +17,7 @@ import { LazyContent } from "../../components/ui/LazyContent";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { restoreSnapshot } from "../../services/snapshot";
 import { getStandingsAfterRounds } from "../../services/standings";
-import { UpcomingRaceResult } from "../simulator/UpcomingRaceResult";
+import { SimulatedRaceCard } from "../simulator/SimulatedRaceCard";
 import { Standings } from "../standings/Standings";
 import { fetchSharedSave } from "./savesApi";
 
@@ -32,7 +32,7 @@ async function load(id: string) {
   if (!save) return null;
   const restored = restoreSnapshot(save.snapshot);
   const lastEvent =
-    getLastSimulatedEvent(restored.upcomingRaceResultList) ??
+    getLastSimulatedEvent(restored.simulatedRaces) ??
     getLastRound(restored.eventSchedule, save.snapshot.driverStandings);
   if (!lastEvent) return null;
   return { ...save, ...restored, lastEvent };
@@ -45,8 +45,7 @@ function SharedSave({ id, save }: { id: string; save: Save }) {
   const dialog = useRef<HTMLDialogElement>(null);
   // Most visitors only look, so the images wait until someone shares.
   const [hasShared, setHasShared] = useState(false);
-  const { driverStandings, constructorStandings, upcomingRaceResultList } =
-    save;
+  const { driverStandings, constructorStandings, simulatedRaces } = save;
 
   return (
     <>
@@ -56,10 +55,10 @@ function SharedSave({ id, save }: { id: string; save: Save }) {
         >
           {save.title}
         </SectionHeader>
-        {upcomingRaceResultList.map((raceResult) => {
+        {simulatedRaces.map((raceResult) => {
           const { id } = raceResult.RaceEvent;
           return (
-            <UpcomingRaceResult
+            <SimulatedRaceCard
               key={id}
               raceResult={raceResult}
               expanded={id === expanded}
@@ -115,11 +114,11 @@ function SharedSave({ id, save }: { id: string; save: Save }) {
         raceSchedule={save.eventSchedule}
         driverStandings={getStandingsAfterRounds(
           driverStandings,
-          upcomingRaceResultList,
+          simulatedRaces,
         )}
         constructorStandings={getStandingsAfterRounds(
           constructorStandings,
-          upcomingRaceResultList,
+          simulatedRaces,
         )}
         actualStandings={{
           drivers: driverStandings,

@@ -13,7 +13,7 @@ export function SeasonStrip() {
   const raceSchedule = useStore((s) => s.raceSchedule);
   const standingsRound = useStore((s) => s.driverStandings?.round);
   const lastSimulated = useStore(
-    (s) => s.upcomingRaceResultList.at(-1)?.RaceEvent.Race.round,
+    (s) => s.simulatedRaces.at(-1)?.RaceEvent.Race.round,
   );
 
   const races = raceSchedule?.Races ?? [];

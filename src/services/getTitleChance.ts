@@ -107,40 +107,11 @@ export function getStandingsWithTitleChance<T extends Standing>(
   );
 
   if (titleContenders.length === 1) {
-    return standingsWithTitleChance.map((standing) => {
-      if (isDriverStanding(standing) && isDriverStanding(titleContenders[0])) {
-        if (titleContenders[0].Driver === standing.Driver) {
-          return {
-            ...standing,
-            titleChance: TitleChance.SECURED,
-          };
-        }
-
-        return {
-          ...standing,
-          titleChance: TitleChance.NONE,
-        };
-      }
-
-      if (
-        isConstructorStanding(standing) &&
-        isConstructorStanding(titleContenders[0])
-      ) {
-        if (titleContenders[0].Constructor === standing.Constructor) {
-          return {
-            ...standing,
-            titleChance: TitleChance.SECURED,
-          };
-        }
-
-        return {
-          ...standing,
-          titleChance: TitleChance.NONE,
-        };
-      }
-
-      return standing;
-    });
+    return standingsWithTitleChance.map((standing) =>
+      standing.titleChance === TitleChance.POTENTIAL
+        ? { ...standing, titleChance: TitleChance.SECURED }
+        : standing,
+    );
   }
 
   return standingsWithTitleChance;

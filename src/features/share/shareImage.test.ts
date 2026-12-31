@@ -1,19 +1,21 @@
 import { expect, test } from "vitest";
 
 import { scenarios } from "../../../fixtures/api/season2030";
+import { getEventsSchedule } from "../../api/transforms";
 import {
-  getEventsSchedule,
-  transformConstructorStandings,
-  transformDriverStandings,
-  transformRaceSchedule,
-} from "../../api/transforms";
+  ConstructorStandingsResponseSchema,
+  DriverStandingsResponseSchema,
+  RaceScheduleResponseSchema,
+} from "../../types/apiSchemas";
 import { getReadableColor, getShareImageData } from "./shareImage";
 
 test("ranks the simulated standings and marks champions only once decided", () => {
   const { drivers, constructors, schedule } = scenarios.afterRound1;
   const driverStandings =
-    transformDriverStandings(drivers)!.DriverStandings!.toReversed();
-  const eventSchedule = getEventsSchedule(transformRaceSchedule(schedule)!);
+    DriverStandingsResponseSchema.parse(drivers)!.DriverStandings.toReversed();
+  const eventSchedule = getEventsSchedule(
+    RaceScheduleResponseSchema.parse(schedule),
+  );
   const simulate = (rounds: number[]) =>
     getShareImageData("Title", {
       eventSchedule,
@@ -22,10 +24,12 @@ test("ranks the simulated standings and marks champions only once decided", () =
       )!,
       driverStandings,
       constructorStandings:
-        transformConstructorStandings(constructors)!.ConstructorStandings!,
-      upcomingRaceResultList: eventSchedule
+        ConstructorStandingsResponseSchema.parse(constructors)!
+          .ConstructorStandings,
+      simulatedRaces: eventSchedule
         .filter((event) => rounds.includes(event.Race.round))
         .map((RaceEvent) => ({
+          kind: "upcoming",
           RaceEvent,
           results: driverStandings.map(({ Driver, Constructors }) => ({
             Driver,
