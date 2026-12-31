@@ -1,4 +1,4 @@
-import { reply } from "./account";
+import { reply } from "./http";
 
 const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);

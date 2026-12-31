@@ -1,6 +1,6 @@
 import { Component, ReactNode } from "react";
 
-import { LoadError } from "./LoadError";
+import { LoadError } from "./layout/LoadError";
 
 /** Shows a message instead of a blank page when rendering fails. */
 export class ErrorBoundary extends Component<{ children: ReactNode }> {

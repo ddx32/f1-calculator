@@ -1,9 +1,7 @@
 import { SetStateAction } from "react";
 import { create } from "zustand";
 
-import { fetchUser, User } from "./api/account";
 import { fetchApi, fetchRaceEntries } from "./api/api";
-import { fetchSaves, SaveSummary } from "./api/saves";
 import {
   getEventsSchedule,
   keepCurrentTeams,
@@ -12,7 +10,12 @@ import {
   transformRaceSchedule,
 } from "./api/transforms";
 import { getLastRound } from "./common/getRemainingEvents";
-import { loadSimulation, storeSimulation } from "./services/snapshot";
+import { fetchUser, User } from "./features/account/accountApi";
+import { fetchSaves, SaveSummary } from "./features/share/savesApi";
+import {
+  loadSimulation,
+  storeSimulation,
+} from "./features/simulator/simulationStorage";
 import {
   ConstructorStandingsResponseSchema,
   DriverStandingsResponseSchema,

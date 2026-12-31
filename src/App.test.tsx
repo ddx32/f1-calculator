@@ -6,7 +6,7 @@ import {
   scenarios,
   seasonCompleteNoSprints,
 } from "../fixtures/api/season2030";
-import { User } from "./api/account";
+import { User } from "./features/account/accountApi";
 import { useStore } from "./store";
 import { renderApp } from "./test/renderApp";
 
@@ -743,7 +743,7 @@ describe("account", () => {
       account: fakeAccounts({ email: "fan@example.com", username: null }),
     });
     await user.click(await screen.findByRole("button", { name: "Account" }));
-    const username = screen.getByLabelText(/Username/);
+    const username = await screen.findByLabelText(/Username/);
 
     await user.type(username, "taken");
     await user.click(screen.getByRole("button", { name: "Save username" }));
@@ -764,7 +764,9 @@ describe("account", () => {
       account: fakeAccounts({ email: "fan@example.com", username: "fan" }),
     });
     await user.click(await screen.findByRole("button", { name: "fan" }));
-    await user.click(screen.getByRole("button", { name: "Delete account" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Delete account" }),
+    );
     expect(
       fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE"),
     ).toBe(false);
@@ -842,7 +844,7 @@ describe("saving and sharing", () => {
     const constructors = tower("Constructors");
 
     await user.click(openSave());
-    const title = screen.getByLabelText<HTMLInputElement>("Title");
+    const title = await screen.findByLabelText<HTMLInputElement>("Title");
     expect(title.value).toMatch(/^2030 after the .* Grand Prix$/);
     await user.clear(title);
     await user.type(title, "My prediction");
@@ -893,6 +895,14 @@ describe("saving and sharing", () => {
     expect(screen.getByText("Predicted by fan on 17 March 2030")).toBeTruthy();
     expect(tower("Drivers")).toEqual(drivers);
     expect(tower("Constructors")).toEqual(constructors);
+
+    await shared.user.click(
+      screen.getByRole("button", { name: "Share this prediction" }),
+    );
+    expect(
+      (await screen.findByLabelText<HTMLInputElement>("Public link")).value,
+    ).toBe(link.value);
+    await shared.user.click(screen.getByRole("button", { name: "Close" }));
 
     // Read-only, and independent of the current season's data.
     await shared.user.click(

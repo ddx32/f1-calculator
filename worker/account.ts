@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { now, parseBody, reply } from "./http";
+
 const LINK_LIFETIME = 15 * 60;
 const RATE_WINDOW = 60 * 60;
 const MAX_LINKS_PER_EMAIL = 3;
@@ -22,8 +24,6 @@ const ProfileRequest = z.object({
 
 type User = { id: number; email: string; username: string | null };
 
-export const now = () => Math.floor(Date.now() / 1000);
-
 const toHex = (bytes: Uint8Array) =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 
@@ -35,15 +35,6 @@ const hash = async (token: string) =>
       await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)),
     ),
   );
-
-export const reply = (status: number, body: unknown, cookie?: string) =>
-  Response.json(body, {
-    status,
-    headers: {
-      "Cache-Control": "no-store",
-      ...(cookie && { "Set-Cookie": cookie }),
-    },
-  });
 
 const sessionCookie = (token: string, maxAge: number) =>
   `${SESSION_COOKIE}=${token}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
@@ -68,11 +59,6 @@ export async function getUser(request: Request, env: Env) {
   )
     .bind(await hash(token), now())
     .first<User>();
-}
-
-export async function parseBody<T>(request: Request, schema: z.ZodType<T>) {
-  const body = await request.json().catch(() => undefined);
-  return schema.safeParse(body).data;
 }
 
 async function sendLink(env: Env, email: string, link: string) {

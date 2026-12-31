@@ -19,6 +19,9 @@ export default defineConfig({
           lightGray: { value: "#4E4E4E" },
           thinGray: { value: "#B4B4B4" },
           gold: { value: "#E1A500" },
+          danger: { value: "#B3170B" },
+          // Secondary text on light backgrounds.
+          inkGray: { value: "#555555" },
         },
       },
     },

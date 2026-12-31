@@ -1,5 +1,5 @@
 import { css } from "../../../styled-system/css";
-import { Account } from "./Account";
+import { Account } from "../../features/account/Account";
 import { Logo } from "./Logo";
 import { SeasonStrip } from "./SeasonStrip";
 
