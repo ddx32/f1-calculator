@@ -17,6 +17,11 @@ import { button, hint } from "../common/formStyles";
 import { SectionHeader } from "../common/SectionHeader";
 import { UpcomingRaceResult } from "./UpcomingRaceResult";
 
+const GROUPS = [
+  { label: "Grands Prix", type: RaceType.GRAND_PRIX },
+  { label: "Sprints", type: RaceType.SPRINT_RACE },
+];
+
 const inCalendarOrder = (
   { RaceEvent: a }: UpcomingRaceResultType,
   { RaceEvent: b }: UpcomingRaceResultType,
@@ -207,12 +212,23 @@ export function PastRaces({
                 <option value="" disabled>
                   Choose a race
                 </option>
-                {unlisted.map(({ id, Race, eventType }) => (
-                  <option key={id} value={id}>
-                    R{Race.round} {Race.raceName}
-                    {eventType === RaceType.SPRINT_RACE && " (Sprint)"}
-                  </option>
-                ))}
+                {GROUPS.map(({ label, type }) => {
+                  const group = unlisted.filter(
+                    ({ eventType }) => eventType === type,
+                  );
+                  return (
+                    group.length > 0 && (
+                      <optgroup key={label} label={label}>
+                        {group.map(({ id, Race }) => (
+                          <option key={id} value={id}>
+                            R{Race.round} {Race.raceName}
+                            {type === RaceType.SPRINT_RACE && " (Sprint)"}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )
+                  );
+                })}
               </select>
               <Chevron expanded />
             </div>
