@@ -1,0 +1,99 @@
+import { SubmitEvent, useMemo, useState } from "react";
+
+import { css } from "../../../styled-system/css";
+import {
+  hint,
+  input,
+  primaryButton,
+  stack,
+} from "../../components/ui/formStyles";
+import { useAction } from "../../components/ui/useAction";
+import { useStore } from "../../store";
+import { RaceEvent, RaceType } from "../../types/entities";
+import { addSaveImage, createSave } from "./savesApi";
+import { getShareImageData, ShareStyle } from "./shareImage";
+import { SharePanel } from "./SharePanel";
+
+/** lastEvent: the last race run or simulated. */
+export function SaveForm({ lastEvent }: { lastEvent: RaceEvent }) {
+  const driverStandings = useStore((s) => s.driverStandings);
+  const constructorStandings = useStore((s) => s.constructorStandings);
+  const raceSchedule = useStore((s) => s.raceSchedule);
+  const upcomingRaceResultList = useStore((s) => s.upcomingRaceResultList);
+  const [title, setTitle] = useState(() =>
+    `${lastEvent.Race.season} after the ${lastEvent.Race.raceName}${
+      lastEvent.eventType === RaceType.SPRINT_RACE ? " Sprint" : ""
+    }`.slice(0, 80),
+  );
+  const eventSchedule = useStore((s) => s.eventSchedule);
+  const [savedId, setSavedId] = useState<string>();
+  const { run, isPending, errorMessage } = useAction();
+  const image = useMemo(
+    () =>
+      getShareImageData(title.trim(), {
+        eventSchedule,
+        driverStandings: driverStandings?.DriverStandings ?? [],
+        constructorStandings: constructorStandings?.ConstructorStandings ?? [],
+        upcomingRaceResultList,
+        lastEvent,
+      }),
+    [
+      title,
+      eventSchedule,
+      driverStandings,
+      constructorStandings,
+      upcomingRaceResultList,
+      lastEvent,
+    ],
+  );
+
+  if (!driverStandings || !constructorStandings || !raceSchedule) return null;
+
+  const submit = (event: SubmitEvent, style: ShareStyle) => {
+    event.preventDefault();
+    run(
+      () =>
+        createSave(title, {
+          driverStandings,
+          constructorStandings,
+          raceSchedule,
+          upcomingRaceResultList,
+        }),
+      async ({ id }) => {
+        // Before showing the link, so its first preview has the image.
+        await addSaveImage(id, style, image);
+        setSavedId(id);
+      },
+    );
+  };
+
+  return (
+    <SharePanel
+      id={savedId}
+      data={image}
+      renderSaveForm={(style) => (
+        <form onSubmit={(event) => submit(event, style)} className={stack()}>
+          <label className={css({ width: "100%", fontWeight: "bold" })}>
+            Title
+            <input
+              className={input({ layout: "fullWidth" })}
+              required
+              maxLength={80}
+              disabled={isPending}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </label>
+          {errorMessage}
+          <button type="submit" className={primaryButton} disabled={isPending}>
+            {isPending ? "Saving…" : "Save and get a link"}
+          </button>
+          <p className={hint}>
+            Saves are public: the page shows this title, your simulated results
+            and your username, if you have one.
+          </p>
+        </form>
+      )}
+    />
+  );
+}

@@ -6,7 +6,7 @@ import {
   SnapshotSource,
 } from "../../services/snapshot";
 import { send } from "../account/accountApi";
-import { drawShareImage, ShareImageData, ShareStyle } from "./shareImage";
+import type { ShareImageData, ShareStyle } from "./shareImage";
 
 const SaveListSchema = z.object({
   saves: z.array(
@@ -38,6 +38,8 @@ export async function addSaveImage(
   data: ShareImageData,
 ) {
   try {
+    // Imported here to keep it out of the initial bundle.
+    const { drawShareImage } = await import("./shareImage");
     const canvas = await drawShareImage("square", style, data);
     const image = canvas.toDataURL("image/png").split(",")[1];
     const { error } = await send("PUT", `/api/saves/${id}/image`, { image });

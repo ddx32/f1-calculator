@@ -1,13 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, useEffect, useRef, useState } from "react";
 
 import { MastheadButton } from "../../components/layout/MastheadButton";
 import { Dialog } from "../../components/ui/Dialog";
 import { link, primaryButton, stack } from "../../components/ui/formStyles";
+import { LazyContent } from "../../components/ui/LazyContent";
 import { useAction } from "../../components/ui/useAction";
 import { useStore } from "../../store";
 import { verifySignInLink } from "./accountApi";
-import { AccountScreen } from "./AccountScreen";
 import { SignInForm } from "./SignInForm";
+
+const AccountScreen = lazy(() =>
+  import("./AccountScreen").then((module) => ({
+    default: module.AccountScreen,
+  })),
+);
 
 /** A click is needed so that email scanners opening the link don't use it up. */
 function ConfirmSignIn({
@@ -110,7 +116,9 @@ export function Account() {
             onCancel={() => setToken(undefined)}
           />
         ) : user ? (
-          <AccountScreen key={user.email} user={user} />
+          <LazyContent>
+            <AccountScreen key={user.email} user={user} />
+          </LazyContent>
         ) : (
           <SignInForm />
         )}

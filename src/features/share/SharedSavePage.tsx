@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, useEffect, useRef, useState } from "react";
 
 import { css } from "../../../styled-system/css";
 import { formatUnixDate } from "../../common/formatDate";
@@ -13,14 +13,19 @@ import { Masthead } from "../../components/layout/Masthead";
 import { NoSeasonData } from "../../components/layout/NoSeasonData";
 import { pageGrid } from "../../components/layout/pageGrid";
 import { Dialog } from "../../components/ui/Dialog";
+import { LazyContent } from "../../components/ui/LazyContent";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { restoreSnapshot } from "../../services/snapshot";
 import { getStandingsAfterRounds } from "../../services/standings";
 import { UpcomingRaceResult } from "../simulator/UpcomingRaceResult";
 import { Standings } from "../standings/Standings";
 import { fetchSharedSave } from "./savesApi";
-import { getShareImageData } from "./shareImage";
-import { SharePanel } from "./SharePanel";
+
+const SharedSavePanel = lazy(() =>
+  import("./SharedSavePanel").then((module) => ({
+    default: module.SharedSavePanel,
+  })),
+);
 
 async function load(id: string) {
   const save = await fetchSharedSave(id);
@@ -30,12 +35,7 @@ async function load(id: string) {
     getLastSimulatedEvent(restored.upcomingRaceResultList) ??
     getLastRound(restored.eventSchedule, save.snapshot.driverStandings);
   if (!lastEvent) return null;
-  const simulation = { ...restored, lastEvent };
-  return {
-    ...save,
-    ...simulation,
-    image: getShareImageData(save.title, simulation),
-  };
+  return { ...save, ...restored, lastEvent };
 }
 
 type Save = NonNullable<Awaited<ReturnType<typeof load>>>;
@@ -102,7 +102,11 @@ function SharedSave({ id, save }: { id: string; save: Save }) {
           Share this prediction
         </button>
         <Dialog ref={dialog} title="Share this prediction" isFullScreen>
-          {hasShared && <SharePanel id={id} data={save.image} />}
+          {hasShared && (
+            <LazyContent>
+              <SharedSavePanel id={id} save={save} />
+            </LazyContent>
+          )}
         </Dialog>
       </section>
 
