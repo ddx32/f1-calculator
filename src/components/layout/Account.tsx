@@ -176,7 +176,11 @@ export function Account() {
 
   return (
     <>
-      <MastheadButton onClick={open}>
+      <MastheadButton
+        onClick={open}
+        // A racing helmet.
+        icon="M3 19v-6a9 9 0 0 1 18-1h-8.500a2 2 0 0 0-2 2v1.500a2 2 0 0 0 2 2H21V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM21 12v5.500"
+      >
         {user ? (user.username ?? "Account") : "Sign in"}
       </MastheadButton>
 

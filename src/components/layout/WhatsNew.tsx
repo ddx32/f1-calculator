@@ -18,7 +18,13 @@ export function WhatsNew() {
 
   return (
     <>
-      <MastheadButton onClick={open}>What&apos;s new</MastheadButton>
+      <MastheadButton
+        onClick={open}
+        // A megaphone.
+        icon="M3 10v4h4l9 5V5l-9 5zM7 14l1.500 6h3L10 15.700M19.500 9.500a4 4 0 0 1 0 5"
+      >
+        What&apos;s new
+      </MastheadButton>
 
       <Dialog ref={dialog} title="What's new">
         <div
