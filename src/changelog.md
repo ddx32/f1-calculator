@@ -11,6 +11,7 @@
 - Drivers who changed teams mid-season now score for the team they race for today.
 - On Sprint weekends, you can keep simulating the Grand Prix until its result is in the standings.
 - When drivers or teams finish level on points, the title goes to the one with more wins, whoever else won more races.
+- If something in the app breaks, you'll see a message with a reload button instead of a blank page.
 
 ### 2026-12-25
 

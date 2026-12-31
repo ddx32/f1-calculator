@@ -114,7 +114,7 @@ export const SnapshotSchema = z.object({
 export type Snapshot = z.infer<typeof SnapshotSchema>;
 type SimulatedResults = z.infer<typeof SimulatedResultsSchema>;
 
-export const toSimulatedResults = (
+const toSimulatedResults = (
   upcomingRaceResultList: UpcomingRaceResult[],
 ): SimulatedResults =>
   upcomingRaceResultList.map(({ RaceEvent, results, actual }) => ({
@@ -150,19 +150,16 @@ function fromSimulatedResults(
     if (index <= previousIndex) throw new Error(`Unexpected event ${eventId}`);
     previousIndex = index;
 
-    const actual = actualIds?.map(
-      ({ driverId, constructorId, points }, position) => {
-        const standing = drivers.get(driverId);
-        const team = teams.get(constructorId);
-        if (!standing || !team) throw new Error(`Unknown entry ${driverId}`);
-        return {
-          Driver: standing.Driver,
-          Constructors: [team],
-          fastestLap: position === 0,
-          points,
-        };
-      },
-    );
+    const actual = actualIds?.map(({ driverId, constructorId, points }) => {
+      const standing = drivers.get(driverId);
+      const team = teams.get(constructorId);
+      if (!standing || !team) throw new Error(`Unknown entry ${driverId}`);
+      return {
+        Driver: standing.Driver,
+        Constructors: [team],
+        points,
+      };
+    });
     // Not everyone in the standings started every race that has been run.
     const entrants = actual
       ? new Map(actual.map((entry) => [entry.Driver.driverId, entry]))
@@ -178,13 +175,12 @@ function fromSimulatedResults(
 
     return {
       RaceEvent: eventSchedule[index],
-      results: driverIds.map((driverId, position) => {
+      results: driverIds.map((driverId) => {
         const entrant = entrants.get(driverId);
         if (!entrant) throw new Error(`Unknown driver ${driverId}`);
         return {
           Driver: entrant.Driver,
           Constructors: entrant.Constructors,
-          fastestLap: position === 0,
         };
       }),
       ...(actual && { actual }),

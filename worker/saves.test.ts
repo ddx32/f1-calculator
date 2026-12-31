@@ -40,10 +40,9 @@ function simulate() {
       .filter((event) => event.Race.round === 2)
       .map((RaceEvent) => ({
         RaceEvent,
-        results: reversed.map(({ Driver, Constructors }, index) => ({
+        results: reversed.map(({ Driver, Constructors }) => ({
           Driver,
           Constructors,
-          fastestLap: index === 0,
         })),
       })),
   };
@@ -285,11 +284,10 @@ test("saves an edited past race on its own, but not one that doesn't add up", as
   const actual = simulation.driverStandings
     // Not everyone in the standings has to have started.
     .DriverStandings!.slice(0, 3)
-    .map(({ Driver, Constructors, points }, index) => ({
+    .map(({ Driver, Constructors, points }) => ({
       Driver,
       Constructors,
       points,
-      fastestLap: index === 0,
     }));
   const edited = structuredClone(
     createSnapshot({

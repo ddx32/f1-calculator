@@ -1,4 +1,4 @@
-import { ConstructorStanding, DriverStanding } from "../src/types/entities";
+import { DriverStanding } from "../src/types/entities";
 
 export const driverStandings: DriverStanding[] = [
   {
@@ -120,68 +120,5 @@ export const driverStandings: DriverStanding[] = [
         nationality: "Italian",
       },
     ],
-  },
-];
-
-export const constructorStandings: ConstructorStanding[] = [
-  {
-    position: 1,
-    positionText: "1",
-    points: 235,
-    wins: 5,
-    Constructor: {
-      constructorId: "red_bull",
-      url: "http://en.wikipedia.org/wiki/Red_Bull_Racing",
-      name: "Red Bull",
-      nationality: "Austrian",
-    },
-  },
-  {
-    position: 2,
-    positionText: "2",
-    points: 199,
-    wins: 2,
-    Constructor: {
-      constructorId: "ferrari",
-      url: "http://en.wikipedia.org/wiki/Scuderia_Ferrari",
-      name: "Ferrari",
-      nationality: "Italian",
-    },
-  },
-  {
-    position: 3,
-    positionText: "3",
-    points: 134,
-    wins: 0,
-    Constructor: {
-      constructorId: "mercedes",
-      url: "http://en.wikipedia.org/wiki/Mercedes-Benz_in_Formula_One",
-      name: "Mercedes",
-      nationality: "German",
-    },
-  },
-  {
-    position: 4,
-    positionText: "4",
-    points: 59,
-    wins: 0,
-    Constructor: {
-      constructorId: "mclaren",
-      url: "http://en.wikipedia.org/wiki/McLaren",
-      name: "McLaren",
-      nationality: "British",
-    },
-  },
-  {
-    position: 5,
-    positionText: "5",
-    points: 41,
-    wins: 0,
-    Constructor: {
-      constructorId: "alfa",
-      url: "http://en.wikipedia.org/wiki/Alfa_Romeo_in_Formula_One",
-      name: "Alfa Romeo",
-      nationality: "Swiss",
-    },
   },
 ];

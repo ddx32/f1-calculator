@@ -109,7 +109,7 @@ function race(
   };
 }
 
-export const schedule: IRaceSchedule = {
+const schedule: IRaceSchedule = {
   MRData: {
     ...mrData(4),
     RaceTable: {
@@ -394,8 +394,3 @@ export const offSeason: Scenario = {
   ...emptySeason("2031"),
   previousSeason: scenarios.seasonComplete,
 };
-
-export const changelogMarkdown = `### 2030-01-01
-
-- Added a test changelog entry.
-`;

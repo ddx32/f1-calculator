@@ -64,10 +64,9 @@ export function UpcomingRaceResultList({
   const getRaceResult = (raceEvent: RaceEvent): UpcomingRaceResult => {
     return {
       RaceEvent: raceEvent,
-      results: driverStandings.map((standing, index) => ({
+      results: driverStandings.map((standing) => ({
         Driver: standing.Driver,
         Constructors: standing.Constructors,
-        fastestLap: index === 0,
       })),
     };
   };

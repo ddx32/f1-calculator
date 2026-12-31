@@ -27,10 +27,9 @@ test("ranks the simulated standings and marks champions only once decided", () =
         .filter((event) => rounds.includes(event.Race.round))
         .map((RaceEvent) => ({
           RaceEvent,
-          results: driverStandings.map(({ Driver, Constructors }, index) => ({
+          results: driverStandings.map(({ Driver, Constructors }) => ({
             Driver,
             Constructors,
-            fastestLap: index === 0,
           })),
         })),
     });

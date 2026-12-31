@@ -48,7 +48,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "Austrian",
           },
         ],
-        fastestLap: true,
       },
       {
         Driver: {
@@ -69,7 +68,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "Italian",
           },
         ],
-        fastestLap: false,
       },
       {
         Driver: {
@@ -90,7 +88,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "Austrian",
           },
         ],
-        fastestLap: false,
       },
       {
         Driver: {
@@ -111,7 +108,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "German",
           },
         ],
-        fastestLap: false,
       },
       {
         Driver: {
@@ -132,7 +128,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "Italian",
           },
         ],
-        fastestLap: false,
       },
     ],
   },
@@ -183,7 +178,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "Austrian",
           },
         ],
-        fastestLap: true,
       },
       {
         Driver: {
@@ -204,7 +198,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "Italian",
           },
         ],
-        fastestLap: false,
       },
       {
         Driver: {
@@ -225,7 +218,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "Austrian",
           },
         ],
-        fastestLap: false,
       },
       {
         Driver: {
@@ -246,7 +238,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "German",
           },
         ],
-        fastestLap: false,
       },
       {
         Driver: {
@@ -267,7 +258,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "Italian",
           },
         ],
-        fastestLap: false,
       },
     ],
   },
@@ -318,7 +308,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "Austrian",
           },
         ],
-        fastestLap: true,
       },
       {
         Driver: {
@@ -339,7 +328,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "Italian",
           },
         ],
-        fastestLap: false,
       },
       {
         Driver: {
@@ -360,7 +348,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "Austrian",
           },
         ],
-        fastestLap: false,
       },
       {
         Driver: {
@@ -381,7 +368,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "German",
           },
         ],
-        fastestLap: false,
       },
       {
         Driver: {
@@ -402,7 +388,6 @@ export const upcomingRaceResults: UpcomingRaceResult[] = [
             nationality: "Italian",
           },
         ],
-        fastestLap: false,
       },
     ],
   },
