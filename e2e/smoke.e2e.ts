@@ -1,6 +1,6 @@
 import { expect, Page, test } from "@playwright/test";
 
-import { changelogMarkdown, scenarios } from "../fixtures/api/season2030";
+import { scenarios } from "../fixtures/api/season2030";
 
 const scenario = scenarios.afterRound1;
 
@@ -16,9 +16,6 @@ async function mockNetwork(page: Page, origin: string) {
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
-    if (url.pathname === "/changelog.md") {
-      return route.fulfill({ body: changelogMarkdown });
-    }
     if (!url.pathname.startsWith("/api/")) return route.continue();
     const json = responses[url.pathname];
     return json ? route.fulfill({ json }) : route.fulfill({ status: 404 });
