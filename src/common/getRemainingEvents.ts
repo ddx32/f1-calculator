@@ -1,8 +1,8 @@
 import {
+  DriverStandingsList,
   RaceEvent,
   RaceType,
-  StandingsList,
-  UpcomingRaceResult,
+  SimulatedRace,
 } from "../types/entities";
 
 export function getRemainingEventList(
@@ -52,7 +52,7 @@ export function isSeasonOver(
  */
 export function getLastRound(
   eventSchedule: RaceEvent[],
-  { round, DriverStandings = [] }: StandingsList,
+  { round, DriverStandings }: DriverStandingsList,
 ) {
   const grandsPrixRun = DriverStandings.reduce(
     (sum, { wins }) => sum + wins,
@@ -69,5 +69,5 @@ export function getLastRound(
 }
 
 /** The last simulated race, leaving out edits of races already run. */
-export const getLastSimulatedEvent = (raceResultList: UpcomingRaceResult[]) =>
-  raceResultList.findLast(({ actual }) => !actual)?.RaceEvent;
+export const getLastSimulatedEvent = (simulatedRaces: SimulatedRace[]) =>
+  simulatedRaces.findLast(({ kind }) => kind === "upcoming")?.RaceEvent;

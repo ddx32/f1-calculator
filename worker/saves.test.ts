@@ -2,12 +2,7 @@
 import { expect, test, vi } from "vitest";
 
 import { scenarios } from "../fixtures/api/season2030";
-import {
-  getEventsSchedule,
-  transformConstructorStandings,
-  transformDriverStandings,
-  transformRaceSchedule,
-} from "../src/api/transforms";
+import { getEventsSchedule } from "../src/api/transforms";
 import {
   createSnapshot,
   restoreSnapshot,
@@ -23,22 +18,18 @@ import { call, me, signIn } from "./test/harness";
 /** Round 1 is real; the Sprint and Grand Prix of round 2 are simulated. */
 function simulate() {
   const { drivers, constructors, schedule } = scenarios.afterRound1;
-  const driverStandings = transformDriverStandings(
-    DriverStandingsResponseSchema.parse(drivers),
-  )!;
-  const raceSchedule = transformRaceSchedule(
-    RaceScheduleResponseSchema.parse(schedule),
-  )!;
-  const reversed = driverStandings.DriverStandings!.toReversed();
+  const driverStandings = DriverStandingsResponseSchema.parse(drivers)!;
+  const raceSchedule = RaceScheduleResponseSchema.parse(schedule);
+  const reversed = driverStandings.DriverStandings.toReversed();
   return {
     driverStandings,
-    constructorStandings: transformConstructorStandings(
-      ConstructorStandingsResponseSchema.parse(constructors),
-    )!,
+    constructorStandings:
+      ConstructorStandingsResponseSchema.parse(constructors)!,
     raceSchedule,
-    upcomingRaceResultList: getEventsSchedule(raceSchedule)
+    simulatedRaces: getEventsSchedule(raceSchedule)
       .filter((event) => event.Race.round === 2)
       .map((RaceEvent) => ({
+        kind: "upcoming" as const,
         RaceEvent,
         results: reversed.map(({ Driver, Constructors }) => ({
           Driver,
@@ -79,20 +70,20 @@ test("a saved simulation comes back the same, for anyone with the link", async (
   const restored = restoreSnapshot(SnapshotSchema.parse(body.snapshot));
   const original = simulate();
   expect(
-    restored.upcomingRaceResultList.map(({ RaceEvent, results }) => [
+    restored.simulatedRaces.map(({ RaceEvent, results }) => [
       RaceEvent.id,
       RaceEvent.eventType,
       results.map(({ Driver }) => Driver.driverId),
     ]),
   ).toEqual(
-    original.upcomingRaceResultList.map(({ RaceEvent, results }) => [
+    original.simulatedRaces.map(({ RaceEvent, results }) => [
       RaceEvent.id,
       RaceEvent.eventType,
       results.map(({ Driver }) => Driver.driverId),
     ]),
   );
   expect(restored.driverStandings.map(({ points }) => points)).toEqual(
-    original.driverStandings.DriverStandings!.map(({ points }) => points),
+    original.driverStandings.DriverStandings.map(({ points }) => points),
   );
 });
 
@@ -281,19 +272,19 @@ test("links get longer only when the short ones are taken", async () => {
 test("saves an edited past race on its own, but not one that doesn't add up", async () => {
   const cookie = await signIn("fan@example.com");
   const simulation = simulate();
-  const actual = simulation.driverStandings
-    // Not everyone in the standings has to have started.
-    .DriverStandings!.slice(0, 3)
-    .map(({ Driver, Constructors, points }) => ({
-      Driver,
-      Constructors,
-      points,
-    }));
+  // Not everyone in the standings has to have started.
+  const starters = simulation.driverStandings.DriverStandings.slice(0, 3);
+  const actual = starters.map(({ Driver, Constructors, points }) => ({
+    Driver,
+    Constructors,
+    points,
+  }));
   const edited = structuredClone(
     createSnapshot({
       ...simulation,
-      upcomingRaceResultList: [
+      simulatedRaces: [
         {
+          kind: "edited",
           RaceEvent: getEventsSchedule(simulation.raceSchedule)[0],
           results: actual.toReversed(),
           actual,
@@ -307,8 +298,8 @@ test("saves an edited past race on its own, but not one that doesn't add up", as
   expect(await status(edited)).toBe(201);
   const [race] = restoreSnapshot(
     SnapshotSchema.parse(JSON.parse(JSON.stringify(edited))),
-  ).upcomingRaceResultList;
-  expect(race.actual).toEqual(actual);
+  ).simulatedRaces;
+  expect(race).toMatchObject({ kind: "edited", actual });
 
   const unknownTeam = structuredClone(edited);
   unknownTeam.results[0].actual![0].constructorId = "nobody";

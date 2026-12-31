@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import save from "../../fixtures/save.json";
-import { getShareImageData } from "./shareImage";
+import { getShareImageData } from "../features/share/shareImage";
 import { createSnapshot, restoreSnapshot, SnapshotSchema } from "./snapshot";
 
 // The fixture is frozen: saves in the database and in browsers look like this.

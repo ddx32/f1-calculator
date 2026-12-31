@@ -17,7 +17,7 @@ const StoredSchema = z.object({
 /** Keeps the simulation in this browser, or forgets it once it's empty. */
 export function storeSimulation(source: SnapshotSource | undefined) {
   try {
-    if (source?.upcomingRaceResultList.length) {
+    if (source?.simulatedRaces.length) {
       const snapshot = createSnapshot(source);
       localStorage.setItem(
         STORAGE_KEY,
@@ -39,13 +39,13 @@ export function loadSimulation() {
     const { savedAt, snapshot } = StoredSchema.parse(JSON.parse(stored));
     if (Date.now() - savedAt > STORED_FOR_MS) return undefined;
 
-    const { eventSchedule, upcomingRaceResultList } = restoreSnapshot(snapshot);
+    const { eventSchedule, simulatedRaces } = restoreSnapshot(snapshot);
     return {
       driverStandings: snapshot.driverStandings,
       constructorStandings: snapshot.constructorStandings,
       raceSchedule: snapshot.raceSchedule,
       eventSchedule,
-      upcomingRaceResultList,
+      simulatedRaces,
       restoredFrom: savedAt,
     };
   } catch {

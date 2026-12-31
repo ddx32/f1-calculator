@@ -1,6 +1,7 @@
 import { SubmitEvent, useMemo, useState } from "react";
 
 import { css } from "../../../styled-system/css";
+import { getEventName } from "../../common/getEventName";
 import {
   hint,
   input,
@@ -8,22 +9,30 @@ import {
   stack,
 } from "../../components/ui/formStyles";
 import { useAction } from "../../components/ui/useAction";
+import { SnapshotSource } from "../../services/snapshot";
 import { useStore } from "../../store";
-import { RaceEvent, RaceType } from "../../types/entities";
+import { RaceEvent } from "../../types/entities";
 import { addSaveImage, createSave } from "./savesApi";
 import { getShareImageData, ShareStyle } from "./shareImage";
 import { SharePanel } from "./SharePanel";
 
-/** lastEvent: the last race run or simulated. */
-export function SaveForm({ lastEvent }: { lastEvent: RaceEvent }) {
-  const driverStandings = useStore((s) => s.driverStandings);
-  const constructorStandings = useStore((s) => s.constructorStandings);
-  const raceSchedule = useStore((s) => s.raceSchedule);
-  const upcomingRaceResultList = useStore((s) => s.upcomingRaceResultList);
+export type SaveFormProps = Omit<SnapshotSource, "simulatedRaces"> & {
+  /** The last race run or simulated. */
+  lastEvent: RaceEvent;
+};
+
+export function SaveForm({
+  driverStandings,
+  constructorStandings,
+  raceSchedule,
+  lastEvent,
+}: SaveFormProps) {
+  const simulatedRaces = useStore((s) => s.simulatedRaces);
   const [title, setTitle] = useState(() =>
-    `${lastEvent.Race.season} after the ${lastEvent.Race.raceName}${
-      lastEvent.eventType === RaceType.SPRINT_RACE ? " Sprint" : ""
-    }`.slice(0, 80),
+    `${lastEvent.Race.season} after the ${getEventName(lastEvent, " Sprint")}`.slice(
+      0,
+      80,
+    ),
   );
   const eventSchedule = useStore((s) => s.eventSchedule);
   const [savedId, setSavedId] = useState<string>();
@@ -32,9 +41,9 @@ export function SaveForm({ lastEvent }: { lastEvent: RaceEvent }) {
     () =>
       getShareImageData(title.trim(), {
         eventSchedule,
-        driverStandings: driverStandings?.DriverStandings ?? [],
-        constructorStandings: constructorStandings?.ConstructorStandings ?? [],
-        upcomingRaceResultList,
+        driverStandings: driverStandings.DriverStandings,
+        constructorStandings: constructorStandings.ConstructorStandings,
+        simulatedRaces,
         lastEvent,
       }),
     [
@@ -42,12 +51,10 @@ export function SaveForm({ lastEvent }: { lastEvent: RaceEvent }) {
       eventSchedule,
       driverStandings,
       constructorStandings,
-      upcomingRaceResultList,
+      simulatedRaces,
       lastEvent,
     ],
   );
-
-  if (!driverStandings || !constructorStandings || !raceSchedule) return null;
 
   const submit = (event: SubmitEvent, style: ShareStyle) => {
     event.preventDefault();
@@ -57,7 +64,7 @@ export function SaveForm({ lastEvent }: { lastEvent: RaceEvent }) {
           driverStandings,
           constructorStandings,
           raceSchedule,
-          upcomingRaceResultList,
+          simulatedRaces,
         }),
       async ({ id }) => {
         // Before showing the link, so its first preview has the image.

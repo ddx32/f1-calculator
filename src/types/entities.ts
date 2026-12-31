@@ -1,20 +1,19 @@
-interface Driver {
-  driverId: string;
-  permanentNumber: number;
-  code: string;
-  url: string;
-  givenName: string;
-  familyName: string;
-  dateOfBirth: string;
-  nationality: string;
-}
+import { z } from "zod";
 
-export interface Constructor {
-  constructorId: string;
-  url: string;
-  name: string;
-  nationality: string;
-}
+import {
+  ConstructorSchema,
+  ConstructorStandingSchema,
+  ConstructorStandingsListSchema,
+  DriverSchema,
+  DriverStandingSchema,
+  DriverStandingsListSchema,
+  RaceSchema,
+  RaceTableSchema,
+  StandingSchema,
+} from "./apiSchemas";
+
+export type Driver = z.infer<typeof DriverSchema>;
+export type Constructor = z.infer<typeof ConstructorSchema>;
 
 export enum TitleChance {
   SECURED = "SECURED",
@@ -22,65 +21,25 @@ export enum TitleChance {
   NONE = "NONE",
 }
 
-export type Standing = {
-  position: number;
-  positionText: string;
-  points: number;
-  wins: number;
+/** Added by getStandingsWithTitleChance. */
+type TitleFields = {
   maximumPoints?: number;
   maximumWins?: number;
   titleChance?: TitleChance;
 };
 
-type DriverStandingFields = {
-  Driver: Driver;
-  Constructors: Constructor[];
-};
+export type Standing = z.infer<typeof StandingSchema> & TitleFields;
+export type DriverStanding = z.infer<typeof DriverStandingSchema> & TitleFields;
+export type ConstructorStanding = z.infer<typeof ConstructorStandingSchema> &
+  TitleFields;
 
-type ConstructorStandingFields = {
-  Constructor: Constructor;
-};
+export type DriverStandingsList = z.infer<typeof DriverStandingsListSchema>;
+export type ConstructorStandingsList = z.infer<
+  typeof ConstructorStandingsListSchema
+>;
 
-export type DriverStanding = Standing & DriverStandingFields;
-export type ConstructorStanding = Standing & ConstructorStandingFields;
-
-export interface StandingsList {
-  season: string;
-  round: number;
-  DriverStandings?: DriverStanding[];
-  ConstructorStandings?: ConstructorStanding[];
-}
-
-interface Circuit {
-  circuitId: string;
-  url: string;
-  circuitName: string;
-  Location: {
-    lat: number;
-    long: number;
-    locality: string;
-    country: string;
-  };
-}
-
-interface Race {
-  season: string;
-  round: number;
-  raceName: string;
-  Circuit: Circuit;
-  date: string;
-  time: string;
-  FirstPractice: Date;
-  Qualifying: Date;
-  SecondPractice?: Date;
-  ThirdPractice?: Date;
-  Sprint?: Date;
-}
-
-export interface RaceTable {
-  season: number;
-  Races: Race[];
-}
+export type Race = z.infer<typeof RaceSchema>;
+export type RaceTable = z.infer<typeof RaceTableSchema>;
 
 export interface RaceResult {
   Driver: Driver;
@@ -98,9 +57,22 @@ export interface RaceEvent {
   id: string;
 }
 
-export interface UpcomingRaceResult {
+interface RaceWithResults {
   RaceEvent: RaceEvent;
+  /** The user's finishing order. */
   results: RaceResult[];
-  /** Only for races already run: the real result, in finishing order. */
-  actual?: (RaceResult & { points: number })[];
 }
+
+/** A race still to come. */
+export interface UpcomingRace extends RaceWithResults {
+  kind: "upcoming";
+}
+
+/** A race already run, picked to change its result. */
+export interface EditedRace extends RaceWithResults {
+  kind: "edited";
+  /** The real result, in finishing order. */
+  actual: (RaceResult & { points: number })[];
+}
+
+export type SimulatedRace = UpcomingRace | EditedRace;

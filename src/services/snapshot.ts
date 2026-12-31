@@ -2,22 +2,28 @@ import { z } from "zod";
 
 import { getEventsSchedule } from "../api/transforms";
 import {
+  ConstructorSchema,
+  ConstructorStandingSchema,
+  ConstructorStandingsListSchema,
+  DriverSchema,
+  DriverStandingSchema,
+  DriverStandingsListSchema,
+  RaceSchema,
+} from "../types/apiSchemas";
+import {
   ConstructorStanding,
+  ConstructorStandingsList,
   DriverStanding,
+  DriverStandingsList,
   RaceEvent,
   RaceTable,
-  StandingsList,
-  UpcomingRaceResult,
+  SimulatedRace,
 } from "../types/entities";
 
 // Shared with the Worker, which validates snapshots before storing them.
 
-const ConstructorSchema = z.object({
-  constructorId: z.string(),
-  url: z.string(),
-  name: z.string(),
-  nationality: z.string(),
-});
+// They hold the converted season as JSON, so numbers are numbers and dates are
+// ISO strings. Existing saves have this format: only ever loosen it.
 
 const standingFields = {
   // The API leaves it out for unclassified entrants; NaN becomes null in JSON.
@@ -25,7 +31,6 @@ const standingFields = {
     .number()
     .nullable()
     .transform((position) => position ?? NaN),
-  positionText: z.string(),
   points: z.number(),
   wins: z.number(),
 };
@@ -49,61 +54,39 @@ const SimulatedResultsSchema = z
   )
   .min(1);
 
+const SessionSchema = z.coerce.date().optional();
+
 export const SnapshotSchema = z.object({
-  driverStandings: z.object({
-    season: z.string(),
+  driverStandings: DriverStandingsListSchema.extend({
     round: z.number(),
     DriverStandings: z
       .array(
-        z.object({
+        DriverStandingSchema.extend({
           ...standingFields,
-          Driver: z.object({
-            driverId: z.string(),
-            permanentNumber: z.number(),
-            code: z.string(),
-            url: z.string(),
-            givenName: z.string(),
-            familyName: z.string(),
-            dateOfBirth: z.string(),
-            nationality: z.string(),
+          Driver: DriverSchema.extend({
+            permanentNumber: z.number().optional(),
           }),
           Constructors: z.array(ConstructorSchema).min(1),
         }),
       )
       .min(1),
   }),
-  constructorStandings: z.object({
-    season: z.string(),
+  constructorStandings: ConstructorStandingsListSchema.extend({
     round: z.number(),
     ConstructorStandings: z
-      .array(z.object({ ...standingFields, Constructor: ConstructorSchema }))
+      .array(ConstructorStandingSchema.extend(standingFields))
       .min(1),
   }),
   raceSchedule: z.object({
     season: z.number(),
     Races: z.array(
-      z.object({
-        season: z.string(),
+      RaceSchema.extend({
         round: z.number(),
-        raceName: z.string(),
-        Circuit: z.object({
-          circuitId: z.string(),
-          url: z.string(),
-          circuitName: z.string(),
-          Location: z.object({
-            lat: z.number(),
-            long: z.number(),
-            locality: z.string(),
-            country: z.string(),
-          }),
-        }),
-        date: z.string(),
-        time: z.string(),
-        FirstPractice: z.coerce.date(),
-        Qualifying: z.coerce.date(),
-        SecondPractice: z.coerce.date().optional(),
-        ThirdPractice: z.coerce.date().optional(),
-        Sprint: z.coerce.date().optional(),
+        FirstPractice: SessionSchema,
+        Qualifying: SessionSchema,
+        SecondPractice: SessionSchema,
+        ThirdPractice: SessionSchema,
+        Sprint: SessionSchema,
       }),
     ),
   }),
@@ -115,16 +98,19 @@ export type Snapshot = z.infer<typeof SnapshotSchema>;
 type SimulatedResults = z.infer<typeof SimulatedResultsSchema>;
 
 const toSimulatedResults = (
-  upcomingRaceResultList: UpcomingRaceResult[],
+  simulatedRaces: SimulatedRace[],
 ): SimulatedResults =>
-  upcomingRaceResultList.map(({ RaceEvent, results, actual }) => ({
-    eventId: RaceEvent.id,
-    driverIds: results.map(({ Driver }) => Driver.driverId),
-    actual: actual?.map(({ Driver, Constructors, points }) => ({
-      driverId: Driver.driverId,
-      constructorId: Constructors[0].constructorId,
-      points,
-    })),
+  simulatedRaces.map((race) => ({
+    eventId: race.RaceEvent.id,
+    driverIds: race.results.map(({ Driver }) => Driver.driverId),
+    actual:
+      race.kind === "edited"
+        ? race.actual.map(({ Driver, Constructors, points }) => ({
+            driverId: Driver.driverId,
+            constructorId: Constructors[0].constructorId,
+            points,
+          }))
+        : undefined,
   }));
 
 /** Throws if the results don't fit the calendar, the drivers and the teams. */
@@ -133,7 +119,7 @@ function fromSimulatedResults(
   eventSchedule: RaceEvent[],
   driverStandings: DriverStanding[],
   constructorStandings: ConstructorStanding[],
-): UpcomingRaceResult[] {
+): SimulatedRace[] {
   const drivers = new Map(
     driverStandings.map((standing) => [standing.Driver.driverId, standing]),
   );
@@ -173,7 +159,7 @@ function fromSimulatedResults(
       throw new Error(`Incomplete finishing order for ${eventId}`);
     }
 
-    return {
+    const race = {
       RaceEvent: eventSchedule[index],
       results: driverIds.map((driverId) => {
         const entrant = entrants.get(driverId);
@@ -183,8 +169,10 @@ function fromSimulatedResults(
           Constructors: entrant.Constructors,
         };
       }),
-      ...(actual && { actual }),
     };
+    return actual
+      ? { ...race, kind: "edited", actual }
+      : { ...race, kind: "upcoming" };
   });
 }
 
@@ -207,7 +195,7 @@ export function restoreSnapshot(snapshot: Snapshot) {
     eventSchedule,
     driverStandings: DriverStandings,
     constructorStandings: ConstructorStandings,
-    upcomingRaceResultList: fromSimulatedResults(
+    simulatedRaces: fromSimulatedResults(
       snapshot.results,
       eventSchedule,
       DriverStandings,
@@ -217,16 +205,16 @@ export function restoreSnapshot(snapshot: Snapshot) {
 }
 
 export type SnapshotSource = {
-  driverStandings: StandingsList;
-  constructorStandings: StandingsList;
+  driverStandings: DriverStandingsList;
+  constructorStandings: ConstructorStandingsList;
   raceSchedule: RaceTable;
-  upcomingRaceResultList: UpcomingRaceResult[];
+  simulatedRaces: SimulatedRace[];
 };
 
 export const createSnapshot = ({
-  upcomingRaceResultList,
+  simulatedRaces,
   ...season
 }: SnapshotSource) => ({
   ...season,
-  results: toSimulatedResults(upcomingRaceResultList),
+  results: toSimulatedResults(simulatedRaces),
 });

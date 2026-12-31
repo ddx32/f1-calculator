@@ -18,7 +18,7 @@ import { useState } from "react";
 
 import { css } from "../../../../styled-system/css";
 import { getPointsForPlace } from "../../../services/pointsCalculations";
-import { UpcomingRaceResult } from "../../../types/entities";
+import { SimulatedRace } from "../../../types/entities";
 import { ResultRow } from "./ResultRow";
 
 const COLLAPSED_ROWS = 10;
@@ -27,8 +27,8 @@ export function RaceResultEditor({
   raceResult,
   setRaceResult,
 }: {
-  raceResult: UpcomingRaceResult;
-  setRaceResult: (result: UpcomingRaceResult) => void;
+  raceResult: SimulatedRace;
+  setRaceResult: (result: SimulatedRace) => void;
 }) {
   const sensors = useSensors(
     useSensor(MouseSensor),

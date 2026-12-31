@@ -2,15 +2,12 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 
-import {
-  RaceResult,
-  RaceType,
-  UpcomingRaceResult,
-} from "../../../types/entities";
+import { RaceResult, RaceType, SimulatedRace } from "../../../types/entities";
 import { RaceResultEditor } from "./RaceResultEditor";
 
-const raceResult = (eventType: RaceType): UpcomingRaceResult =>
+const raceResult = (eventType: RaceType): SimulatedRace =>
   ({
+    kind: "upcoming",
     RaceEvent: { eventType },
     results: Array.from({ length: 12 }, (_, i) => ({
       Driver: {
@@ -20,7 +17,7 @@ const raceResult = (eventType: RaceType): UpcomingRaceResult =>
       },
       Constructors: [],
     })) as unknown as RaceResult[],
-  }) as UpcomingRaceResult;
+  }) as SimulatedRace;
 
 const rows = () =>
   screen

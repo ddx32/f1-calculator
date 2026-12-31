@@ -65,7 +65,7 @@ export function Account() {
   );
 
   const [usedLink, setUsedLink] = useState(false);
-  const hasSimulation = useStore((s) => s.upcomingRaceResultList.length > 0);
+  const hasSimulation = useStore((s) => s.simulatedRaces.length > 0);
   const fetchSaves = useStore((s) => s.fetchSaves);
 
   useEffect(() => {

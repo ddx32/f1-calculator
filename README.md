@@ -85,15 +85,17 @@ Without a `RESEND_API_KEY`, the local Worker prints sign-in links to its termina
 
 1. On load, the Zustand store (`src/store.ts`) fetches the current season's driver standings, constructor standings
    and race calendar. If the season has no standings yet (the off-season), it falls back to the previous season.
-2. Each response is validated with Zod (`src/types/apiSchemas.ts`) and transformed into the app's types
-   (`src/api/transforms.ts`). A failed request or an invalid response shows an error with a retry button.
+2. Each response is validated and converted by its Zod schema (`src/types/apiSchemas.ts`), which the app's types
+   (`src/types/entities.ts`) are inferred from. Only fields the app reads are required. A failed request or an invalid
+   response shows an error with a retry button.
 3. The calendar is expanded into events, with Sprints as separate events before their Grand Prix. If a driver has raced
    for several teams, the latest race's result is fetched too, to find their current one.
 4. Simulated races are stored as finishing orders. `src/services/standings.ts` adds their points to the real
    standings, and `src/services/getTitleChance.ts` works out who can still win given the points left to race for.
 
 Real results are fetched one race at a time, when a past race is picked for editing. An edited race is kept next to the
-simulated ones with its real result (`actual`), which is subtracted from the standings before the new order is added.
+upcoming ones (`simulatedRaces` in the store, told apart by `kind`) with its real result (`actual`), which is subtracted
+from the standings before the new order is added.
 
 Each change to the simulation is also kept in `localStorage` for 3 days, with the standings it's based on. A refresh
 restores it without calling the API; "Reset" drops it and loads the latest season.

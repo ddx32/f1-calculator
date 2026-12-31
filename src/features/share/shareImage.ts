@@ -1,3 +1,4 @@
+import { getEventName } from "../../common/getEventName";
 import { getTeamColor } from "../../constants/constructorsData";
 import { getStandingsWithTitleChance } from "../../services/getTitleChance";
 import { getStandingsAfterRounds } from "../../services/standings";
@@ -5,9 +6,8 @@ import {
   ConstructorStanding,
   DriverStanding,
   RaceEvent,
-  RaceType,
+  SimulatedRace,
   TitleChance,
-  UpcomingRaceResult,
 } from "../../types/entities";
 
 export const SHARE_FORMATS = {
@@ -37,17 +37,17 @@ export function getShareImageData(
     eventSchedule: RaceEvent[];
     driverStandings: DriverStanding[];
     constructorStandings: ConstructorStanding[];
-    upcomingRaceResultList: UpcomingRaceResult[];
+    simulatedRaces: SimulatedRace[];
     /** The last race run or simulated. */
     lastEvent: RaceEvent;
   },
 ): ShareImageData {
-  const { eventSchedule, upcomingRaceResultList, lastEvent } = simulation;
+  const { eventSchedule, simulatedRaces, lastEvent } = simulation;
   const project = <T extends DriverStanding | ConstructorStanding>(
     standings: T[],
   ) =>
     getStandingsWithTitleChance(
-      getStandingsAfterRounds(standings, upcomingRaceResultList),
+      getStandingsAfterRounds(standings, simulatedRaces),
       eventSchedule,
       lastEvent,
     );
@@ -66,9 +66,7 @@ export function getShareImageData(
 
   return {
     title,
-    detail: `Projected standings after the ${lastEvent.Race.season} ${lastEvent.Race.raceName}${
-      lastEvent.eventType === RaceType.SPRINT_RACE ? " Sprint" : ""
-    }`,
+    detail: `Projected standings after the ${lastEvent.Race.season} ${getEventName(lastEvent, " Sprint")}`,
     drivers: project(simulation.driverStandings).map((standing) =>
       toRow(
         `${standing.Driver.givenName} ${standing.Driver.familyName}`,

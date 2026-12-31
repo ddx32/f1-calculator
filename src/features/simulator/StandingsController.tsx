@@ -25,14 +25,10 @@ export function StandingsController() {
   const isError = useStore((s) => s.isError);
   const fetchAll = useStore((s) => s.fetchAll);
 
-  const upcomingRaceResultList = useStore((s) => s.upcomingRaceResultList);
-  const setUpcomingRaceResultList = useStore(
-    (s) => s.setUpcomingRaceResultList,
-  );
+  const simulatedRaces = useStore((s) => s.simulatedRaces);
+  const setSimulatedRaces = useStore((s) => s.setSimulatedRaces);
   const hasRequiredData =
-    raceSchedule &&
-    driverStandings?.DriverStandings &&
-    constructorStandings?.ConstructorStandings;
+    raceSchedule && driverStandings && constructorStandings;
 
   if (isLoading) {
     return <LoadingLayout />;
@@ -51,23 +47,23 @@ export function StandingsController() {
     return <NoSeasonData>{NO_DATA}</NoSeasonData>;
   }
 
-  const upcoming = upcomingRaceResultList.filter(({ actual }) => !actual);
-  const lastEvent = getLastSimulatedEvent(upcomingRaceResultList) ?? lastRound;
-  const hasChanges = upcomingRaceResultList.length > 0;
+  const upcoming = simulatedRaces.filter((race) => race.kind === "upcoming");
+  const lastEvent = getLastSimulatedEvent(simulatedRaces) ?? lastRound;
+  const hasChanges = simulatedRaces.length > 0;
   const calculatedResults = {
     drivers: getStandingsAfterRounds(
-      driverStandings.DriverStandings || [],
-      upcomingRaceResultList,
+      driverStandings.DriverStandings,
+      simulatedRaces,
     ),
     constructors: getStandingsAfterRounds(
-      constructorStandings.ConstructorStandings || [],
-      upcomingRaceResultList,
+      constructorStandings.ConstructorStandings,
+      simulatedRaces,
     ),
   };
 
   const seasonOver = isSeasonOver(eventSchedule, lastRound);
-  const driverChampion = driverStandings.DriverStandings?.[0];
-  const constructorChampion = constructorStandings.ConstructorStandings?.[0];
+  const driverChampion = driverStandings.DriverStandings[0];
+  const constructorChampion = constructorStandings.ConstructorStandings[0];
 
   return (
     <>
@@ -82,15 +78,22 @@ export function StandingsController() {
           <UpcomingRaceResultList
             raceSchedule={eventSchedule}
             lastRound={lastRound}
-            driverStandings={driverStandings.DriverStandings || []}
-            upcomingRaceResultList={upcoming}
-            setUpcomingRaceResultList={setUpcomingRaceResultList}
+            driverStandings={driverStandings.DriverStandings}
+            upcomingRaces={upcoming}
+            setSimulatedRaces={setSimulatedRaces}
           />
         )}
-        {hasChanges && <SaveSimulation lastEvent={lastEvent} />}
+        {hasChanges && (
+          <SaveSimulation
+            driverStandings={driverStandings}
+            constructorStandings={constructorStandings}
+            raceSchedule={raceSchedule}
+            lastEvent={lastEvent}
+          />
+        )}
         <PastRaces
           events={eventSchedule.slice(0, eventSchedule.indexOf(lastRound) + 1)}
-          driverStandings={driverStandings.DriverStandings || []}
+          driverStandings={driverStandings.DriverStandings}
         />
       </div>
 
@@ -103,8 +106,8 @@ export function StandingsController() {
         actualStandings={
           hasChanges
             ? {
-                drivers: driverStandings.DriverStandings ?? [],
-                constructors: constructorStandings.ConstructorStandings ?? [],
+                drivers: driverStandings.DriverStandings,
+                constructors: constructorStandings.ConstructorStandings,
               }
             : undefined
         }

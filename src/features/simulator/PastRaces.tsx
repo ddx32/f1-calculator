@@ -3,18 +3,19 @@ import { SubmitEvent, useState } from "react";
 import { css } from "../../../styled-system/css";
 import { fetchRaceEntries } from "../../api/api";
 import { transformRaceResults } from "../../api/transforms";
+import { getEventName } from "../../common/getEventName";
 import { Chevron } from "../../components/ui/Chevron";
 import { button, hint } from "../../components/ui/formStyles";
 import { SectionHeader } from "../../components/ui/SectionHeader";
-import { isEdited } from "../../services/standings";
+import { isReordered } from "../../services/standings";
 import { useStore } from "../../store";
 import {
   DriverStanding,
   RaceEvent,
   RaceType,
-  UpcomingRaceResult as UpcomingRaceResultType,
+  SimulatedRace,
 } from "../../types/entities";
-import { UpcomingRaceResult } from "./UpcomingRaceResult";
+import { SimulatedRaceCard } from "./SimulatedRaceCard";
 
 const GROUPS = [
   { label: "Grands Prix", type: RaceType.GRAND_PRIX },
@@ -22,8 +23,8 @@ const GROUPS = [
 ];
 
 const inCalendarOrder = (
-  { RaceEvent: a }: UpcomingRaceResultType,
-  { RaceEvent: b }: UpcomingRaceResultType,
+  { RaceEvent: a }: SimulatedRace,
+  { RaceEvent: b }: SimulatedRace,
 ) =>
   a.Race.round - b.Race.round ||
   // A Sprint comes before its Grand Prix.
@@ -38,28 +39,28 @@ export function PastRaces({
   events: RaceEvent[];
   driverStandings: DriverStanding[];
 }) {
-  const raceResultList = useStore((s) => s.upcomingRaceResultList);
-  const setRaceResultList = useStore((s) => s.setUpcomingRaceResultList);
-  const edited = raceResultList.filter(({ actual }) => actual);
+  const simulatedRaces = useStore((s) => s.simulatedRaces);
+  const setSimulatedRaces = useStore((s) => s.setSimulatedRaces);
+  const edited = simulatedRaces.filter(({ kind }) => kind === "edited");
 
   const [expandedId, setExpandedId] = useState<string>();
   /** Real results of the races picked here; undefined: loading; null: failed. */
   const [picked, setPicked] = useState<
-    Record<string, UpcomingRaceResultType | null | undefined>
+    Record<string, SimulatedRace | null | undefined>
   >({});
 
   const isListed = ({ id }: RaceEvent) =>
     id in picked || edited.some(({ RaceEvent }) => RaceEvent.id === id);
   const unlisted = events.filter((event) => !isListed(event)).toReversed();
 
-  const setRaceResult = (result: UpcomingRaceResultType) => {
+  const setRaceResult = (result: SimulatedRace) => {
     const { id } = result.RaceEvent;
     // Stays listed even when dragged back to the real order.
     setPicked((all) => ({ ...all, [id]: result }));
-    setRaceResultList((list) =>
+    setSimulatedRaces((list) =>
       [
         ...list.filter(({ RaceEvent }) => RaceEvent.id !== id),
-        ...(isEdited(result) ? [result] : []),
+        ...(isReordered(result) ? [result] : []),
       ].sort(inCalendarOrder),
     );
   };
@@ -68,7 +69,7 @@ export function PastRaces({
     setPicked((all) =>
       Object.fromEntries(Object.entries(all).filter(([key]) => key !== id)),
     );
-    setRaceResultList((list) =>
+    setSimulatedRaces((list) =>
       list.filter(({ RaceEvent }) => RaceEvent.id !== id),
     );
   };
@@ -76,7 +77,7 @@ export function PastRaces({
   // One race at a time: the API limits how many requests it takes.
   const load = async (event: RaceEvent) => {
     setPicked((all) => ({ ...all, [event.id]: undefined }));
-    let result: UpcomingRaceResultType | null = null;
+    let result: SimulatedRace | null = null;
     try {
       const entries = await fetchRaceEntries(event);
       result = transformRaceResults(entries, event, driverStandings);
@@ -111,9 +112,16 @@ export function PastRaces({
         const isExpanded = expandedId === event.id;
 
         return (
-          <UpcomingRaceResult
+          <SimulatedRaceCard
             key={event.id}
-            raceResult={raceResult ?? { RaceEvent: event, results: [] }}
+            raceResult={
+              raceResult ?? {
+                kind: "edited",
+                RaceEvent: event,
+                results: [],
+                actual: [],
+              }
+            }
             setRaceResult={setRaceResult}
             expanded={isExpanded}
             toggleExpanded={() =>
@@ -143,7 +151,7 @@ export function PastRaces({
                 )}
               </div>
             )}
-          </UpcomingRaceResult>
+          </SimulatedRaceCard>
         );
       })}
 
@@ -211,10 +219,9 @@ export function PastRaces({
                   return (
                     group.length > 0 && (
                       <optgroup key={label} label={label}>
-                        {group.map(({ id, Race }) => (
-                          <option key={id} value={id}>
-                            R{Race.round} {Race.raceName}
-                            {type === RaceType.SPRINT_RACE && " (Sprint)"}
+                        {group.map((event) => (
+                          <option key={event.id} value={event.id}>
+                            R{event.Race.round} {getEventName(event)}
                           </option>
                         ))}
                       </optgroup>

@@ -4,15 +4,12 @@ import { css, cx } from "../../../styled-system/css";
 import { Chevron } from "../../components/ui/Chevron";
 import { button } from "../../components/ui/formStyles";
 import { getTeamColor } from "../../constants/constructorsData";
-import { isEdited } from "../../services/standings";
-import {
-  RaceType,
-  UpcomingRaceResult as UpcomingRaceResultType,
-} from "../../types/entities";
+import { isReordered } from "../../services/standings";
+import { RaceType, SimulatedRace } from "../../types/entities";
 import { FinishingOrder } from "./FinishingOrder";
 import { RaceResultEditor } from "./RaceResultEditor/RaceResultEditor";
 
-export function UpcomingRaceResult({
+export function SimulatedRaceCard({
   raceResult,
   setRaceResult,
   expanded,
@@ -20,9 +17,9 @@ export function UpcomingRaceResult({
   onRemove,
   children,
 }: {
-  raceResult: UpcomingRaceResultType;
+  raceResult: SimulatedRace;
   /** Leave out to show the result read-only. */
-  setRaceResult?: (result: UpcomingRaceResultType) => void;
+  setRaceResult?: (result: SimulatedRace) => void;
   expanded: boolean;
   toggleExpanded: () => void;
   /** Adds a button that takes the race off the list. */
@@ -31,7 +28,7 @@ export function UpcomingRaceResult({
   children?: ReactNode;
 }) {
   const { RaceEvent } = raceResult;
-  const edited = isEdited(raceResult);
+  const edited = isReordered(raceResult);
   const isSprint = RaceEvent.eventType === RaceType.SPRINT_RACE;
 
   return (
