@@ -6,7 +6,7 @@ const STEP = 23;
 const SYMBOLS = ["M5 10h10M10 5v10", "M5 10h10", "M5 7h10M5 13h10"];
 
 /** A calculator's keypad that is also a chequered flag. */
-function Mark() {
+export function Mark() {
   return (
     <svg
       aria-hidden="true"
